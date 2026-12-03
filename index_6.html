@@ -1,0 +1,3214 @@
+<!DOCTYPE html>
+<html lang="th" class="overflow-x-hidden">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DNA Quest: เกมตะลุยโจทย์พันธุศาสตร์ ม.4</title>
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- โหลด Firebase SDK (Compat) สำหรับเชื่อมต่อออนไลน์แบบเรียลไทม์ -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <!-- โหลดฟอนต์ภาษาไทย Prompt และฟอนต์ตัวเลข/โค้ด JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            lab: {
+              bg: '#060d18',
+              panel: '#0d192b',
+              card: '#13233d',
+              cyan: '#00f0ff',
+              emerald: '#10b981',
+              violet: '#8b5cf6',
+              amber: '#f59e0b',
+              rose: '#f43f5e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* คุมความกว้างหน้าจอและการตัดล้นด้านข้างสำหรับมือถือ */
+    html, body {
+      max-width: 100vw !important;
+      overflow-x: hidden !important;
+    }
+    header > div,
+    header > div > div:last-child {
+      flex-wrap: wrap !important;
+    }
+
+    /* พื้นหลังตารางห้องแล็บและแสงเรือง */
+    body {
+      background-color: #060d18;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(0, 240, 255, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.12) 0%, transparent 45%),
+        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    /* เอฟเฟกต์กระจกโปร่งแสงสไตล์ Sci-Fi */
+    .glass-panel {
+      background: rgba(13, 25, 43, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* ปุ่มตัวเลือกแบบเกม */
+    .option-btn {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #00f0ff;
+      background: rgba(0, 240, 255, 0.1);
+      box-shadow: 0 6px 20px rgba(0, 240, 255, 0.18);
+    }
+    .option-btn:active:not(:disabled) {
+      transform: translateY(0) scale(0.99);
+    }
+
+    /* แอนิเมชันสั่นเมื่อตอบผิด */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    /* แอนิเมชันเด้งเมื่อตอบถูกหรือได้คอมโบ */
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* แอนิเมชันหมุนเกลียว DNA */
+    @keyframes pulseGlow {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.55)); }
+      50% { filter: drop-shadow(0 0 16px rgba(16, 185, 129, 0.85)); }
+    }
+    .dna-glow {
+      animation: pulseGlow 3s infinite ease-in-out;
+    }
+
+    /* สกรอลล์บาร์แบบบาง */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060d18;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e3a5f;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00f0ff;
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full overflow-x-hidden flex flex-col justify-between selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- ==================== 1. แถบนำทางด้านบน (TOP BAR) ==================== -->
+  <header class="sticky top-0 z-40 border-b border-cyan-500/20 bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- โลโก้เกม -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="confirmReturnHome()">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 dna-glow shrink-0">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 15c6.667-6 13.333 0 20-6"/>
+            <path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/>
+            <path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/>
+            <path d="m17 6-2.5-2.5"/>
+            <path d="m14 8-1-1"/>
+            <path d="m7 18 2.5 2.5"/>
+            <path d="m3.5 14.5.5.5"/>
+            <path d="m20 9 .5.5"/>
+            <path d="m6.5 12.5 1 1"/>
+            <path d="m16.5 10.5 1 1"/>
+            <path d="m10 16 1.5 1.5"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-extrabold tracking-wide text-sm sm:text-lg bg-gradient-to-r from-cyan-300 via-white to-emerald-300 bg-clip-text text-transparent block leading-tight">
+            DNA QUEST
+          </span>
+          <span class="text-[10px] sm:text-xs text-slate-400 block">พันธุศาสตร์ ม.4 • Bio-Lab Simulator</span>
+        </div>
+      </div>
+
+      <!-- ปุ่มควบคุมด้านขวา -->
+      <div class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2.5">
+        <!-- ป้ายสถานะการเชื่อมต่อออนไลน์ -->
+        <div id="onlineStatusBadge" class="flex items-center gap-1.5 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-[11px] sm:text-xs font-medium text-slate-300" title="สถานะการซิงก์ข้อมูลออนไลน์">
+          <span id="onlineStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="onlineStatusText" class="truncate max-w-[90px] sm:max-w-none">โหมดออฟไลน์</span>
+        </div>
+
+        <!-- ป้ายแสดงชื่อผู้เล่นปัจจุบัน -->
+        <button id="headerPlayerChip" onclick="openProfileModal()" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-cyan-500/30 text-xs font-medium text-cyan-200 transition max-w-[140px] sm:max-w-[190px]" title="คลิกเพื่อแก้ไขชื่อนักวิจัย">
+          <span id="headerPlayerAvatar">🧬</span>
+          <span id="headerPlayerName" class="truncate">นักวิจัย</span>
+        </button>
+
+        <!-- ปุ่มเปิดตารางจัดอันดับ -->
+        <button onclick="openLeaderboardModal()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-xs sm:text-sm font-medium text-amber-300 transition" title="ตารางจัดอันดับคะแนน">
+          <span>🏆</span>
+          <span class="hidden md:inline">อันดับ</span>
+        </button>
+
+        <!-- ปุ่มเข้าสู่ระบบผู้ดูแลระบบ (Admin) -->
+        <button onclick="openAdminModal()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-xs sm:text-sm font-medium text-rose-300 transition" title="ผู้ดูแลระบบ / ครูผู้สอน">
+          <span>🔐</span>
+          <span class="hidden md:inline">แอดมิน</span>
+        </button>
+
+        <!-- ปุ่มเปิดคู่มือสรุปสูตรและแนวคิด -->
+        <button onclick="toggleCheatSheet(true)" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-cyan-500/30 text-xs sm:text-sm font-medium text-cyan-300 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span>สรุปแนวคิด & CER</span>
+        </button>
+
+        <!-- ปุ่มเปิด/ปิดเสียงเอฟเฟกต์ -->
+        <button id="soundToggleBtn" onclick="toggleSound()" aria-label="เปิดหรือปิดเสียง" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 transition" title="เปิด/ปิดเสียงเอฟเฟกต์">
+          <svg id="soundOnIcon" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="soundOffIcon" class="w-4 h-4 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 2. พื้นที่เนื้อหาหลัก ==================== -->
+  <main class="flex-grow max-w-4xl w-full mx-auto px-3 sm:px-4 py-5 sm:py-8 flex flex-col justify-center">
+
+    <!-- หน้าจอที่ 1: หน้าต้อนรับ (LANDING SCREEN) -->
+    <section id="welcomeScreen" class="glass-panel rounded-3xl p-5 sm:p-10 text-center animate-pop">
+      <!-- ตัวบ่งชี้ขั้นตอน + รอบการแข่งขันปัจจุบัน -->
+      <div class="flex flex-wrap items-center justify-center gap-2 mb-5">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs font-semibold">
+          <span>ขั้นตอนที่ 1/3</span>
+          <span>•</span>
+          <span>หน้าหลัก (รอบที่ #<span id="welcomeRoundBadge">1</span>)</span>
+        </div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 text-xs">
+          <span>คลังข้อสอบ <strong id="bankCountBadge" class="text-emerald-300">150</strong> ข้อ</span>
+          <span>•</span>
+          <span>จำกัด <strong class="text-amber-300">1 รอบ/คน</strong></span>
+        </div>
+      </div>
+
+      <!-- ภาพจำลองเกลียว DNA Canvas -->
+      <div class="w-full max-w-md mx-auto h-32 sm:h-40 mb-5 rounded-2xl bg-slate-950/70 border border-cyan-500/20 overflow-hidden relative flex items-center justify-center">
+        <canvas id="dnaHeroCanvas" class="w-full h-full block"></canvas>
+        <div class="absolute bottom-2 right-3 text-[10px] font-mono text-cyan-400/70 tracking-wider">DOUBLE HELIX SIMULATION</div>
+      </div>
+
+      <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-medium mb-3">
+        ภารกิจถอดรหัสพันธุกรรม • ชีววิทยา ม.4
+      </div>
+
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white mb-3 leading-snug">
+        DNA Quest: <span class="bg-gradient-to-r from-cyan-400 to-emerald-400 bg-clip-text text-transparent">พันธุศาสตร์ ม.4</span>
+      </h1>
+
+      <p class="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto mb-6 leading-relaxed">
+        ก้าวเข้าสู่ห้องปฏิบัติการชีววิทยาจำลอง ท้าทายความรู้เรื่องโครงสร้างสายเกลียวคู่ <span class="font-mono text-cyan-300">5' → 3'</span> กฎของเมนเดล หมู่เลือด ABO การสังเคราะห์โปรตีน และโครโมโซม พร้อมระบบคอมโบและคำอธิบายเฉลยละเอียดทุกข้อ
+      </p>
+
+      <!-- กล่องแสดงสถานะผู้เล่นปัจจุบันบนหน้าหลัก -->
+      <div id="welcomePlayerCard" class="hidden max-w-md mx-auto mb-6 p-3.5 rounded-2xl bg-slate-900/90 border border-cyan-500/30 flex items-center justify-between gap-3 text-left">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="welcomePlayerAvatar" class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-xl shrink-0">🧬</div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-slate-400">นักวิจัยผู้เข้าแข่งขัน</div>
+            <div id="welcomePlayerName" class="font-bold text-white truncate">นักวิจัย</div>
+            <div id="welcomeRoundStatusText" class="text-[11px] text-emerald-400">พร้อมลงแข่งรอบที่ #1</div>
+          </div>
+        </div>
+        <button onclick="openProfileModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-cyan-300 shrink-0 transition">
+          เปลี่ยนชื่อ
+        </button>
+      </div>
+
+      <!-- แถบคุณสมบัติเด่น -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto mb-8 text-left">
+        <div class="p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800 flex items-center gap-3">
+          <span class="text-xl">🎚️</span>
+          <div>
+            <div class="text-xs font-bold text-white">เลือกระดับได้เอง</div>
+            <div class="text-[11px] text-slate-400">ง่าย ปานกลาง ยาก หรือผสม</div>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800 flex items-center gap-3">
+          <span class="text-xl">🔥</span>
+          <div>
+            <div class="text-xs font-bold text-white">คอมโบ & ตัวคูณคะแนน</div>
+            <div class="text-[11px] text-slate-400">ตอบถูกต่อเนื่องรับโบนัสเพิ่ม</div>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800 flex items-center gap-3">
+          <span class="text-xl">🧬</span>
+          <div>
+            <div class="text-xs font-bold text-white">สุ่มใหม่ไม่ซ้ำรอบ</div>
+            <div class="text-[11px] text-slate-400">ฝึกทำซ้ำได้ไม่จำเจ</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ปุ่มเริ่มเกมหลักและปุ่มดูตารางอันดับ -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-lg mx-auto">
+        <button onclick="handleStartButtonClick()" class="w-full sm:flex-1 py-4 px-8 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-base sm:text-lg shadow-xl shadow-cyan-500/25 transition transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2.5">
+          <span>เริ่มเกม</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+
+        <button onclick="openLeaderboardModal()" class="w-full sm:w-auto py-4 px-6 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 font-bold text-sm sm:text-base transition flex items-center justify-center gap-2">
+          <span>🏆</span>
+          <span>ตารางจัดอันดับ</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- หน้าจอที่ 2: เลือกระดับความยาก (DIFFICULTY SELECTION SCREEN) -->
+    <section id="difficultyScreen" class="hidden glass-panel rounded-3xl p-5 sm:p-10 animate-pop">
+      <!-- แถบนำทางย้อนกลับ + ขั้นตอน -->
+      <div class="flex items-center justify-between gap-2 mb-6">
+        <button onclick="showScreen('welcome')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>กลับหน้าหลัก</span>
+        </button>
+
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs font-semibold">
+          <span>ขั้นตอนที่ 2/3</span>
+          <span>•</span>
+          <span>เลือกระดับความยาก</span>
+        </div>
+      </div>
+
+      <div class="text-center mb-7">
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">เลือกระดับความท้าทาย</h2>
+        <p class="text-slate-300 text-sm">คลิกที่การ์ดระดับความยากที่ต้องการ ระบบจะสุ่มโจทย์และเริ่มการทดสอบทันที</p>
+      </div>
+
+      <!-- การ์ดเลือกระดับความยาก 4 แบบ -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
+        <!-- ระดับ 1: ง่าย -->
+        <button onclick="startGameWithDifficulty('easy')" class="group text-left p-5 rounded-2xl bg-slate-900/85 hover:bg-emerald-950/40 border border-emerald-500/30 hover:border-emerald-400 transition transform hover:-translate-y-1 shadow-lg">
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30">ระดับ 1 • ง่าย (Easy)</span>
+            <span class="text-2xl group-hover:scale-110 transition">🌱</span>
+          </div>
+          <h3 class="text-lg font-extrabold text-white mb-1.5">ปูพื้นฐานห้องแล็บ</h3>
+          <p class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
+            เน้นคำศัพท์พื้นฐาน คู่เบส DNA/RNA โครงสร้างโครโมโซม และหลักการเบื้องต้นของเมนเดล
+          </p>
+          <div class="flex items-center justify-between text-xs font-mono text-emerald-300 pt-3 border-t border-slate-800">
+            <span>⏱️ 30 วิ/ข้อ • 10 ข้อ</span>
+            <span>ตัวคูณคะแนน 1.0x</span>
+          </div>
+        </button>
+
+        <!-- ระดับ 2: ปานกลาง -->
+        <button onclick="startGameWithDifficulty('medium')" class="group text-left p-5 rounded-2xl bg-slate-900/85 hover:bg-cyan-950/40 border border-cyan-500/30 hover:border-cyan-400 transition transform hover:-translate-y-1 shadow-lg">
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-bold border border-cyan-400/30">ระดับ 2 • ปานกลาง (Medium)</span>
+            <span class="text-2xl group-hover:scale-110 transition">🔬</span>
+          </div>
+          <h3 class="text-lg font-extrabold text-white mb-1.5">นักวิเคราะห์พันธุกรรม</h3>
+          <p class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
+            ฝึกคำนวณอัตราส่วนฟีโนไทป์-จีโนไทป์ หมู่เลือด ABO และถอดรหัส mRNA → กรดอะมิโน
+          </p>
+          <div class="flex items-center justify-between text-xs font-mono text-cyan-300 pt-3 border-t border-slate-800">
+            <span>⏱️ 25 วิ/ข้อ • 10 ข้อ</span>
+            <span>ตัวคูณคะแนน 1.25x</span>
+          </div>
+        </button>
+
+        <!-- ระดับ 3: ยาก -->
+        <button onclick="startGameWithDifficulty('hard')" class="group text-left p-5 rounded-2xl bg-slate-900/85 hover:bg-rose-950/40 border border-rose-500/30 hover:border-rose-400 transition transform hover:-translate-y-1 shadow-lg">
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-bold border border-rose-400/30">ระดับ 3 • ยาก (Hard)</span>
+            <span class="text-2xl group-hover:scale-110 transition">🧬</span>
+          </div>
+          <h3 class="text-lg font-extrabold text-white mb-1.5">เซียนถอดรหัสขั้นสูง</h3>
+          <p class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
+            โจทย์วิเคราะห์ซับซ้อน กฎชาร์กาฟฟ์ ไดไฮบริด โรคบนโครโมโซม X และมิวเทชันเฟรมชิฟต์
+          </p>
+          <div class="flex items-center justify-between text-xs font-mono text-rose-300 pt-3 border-t border-slate-800">
+            <span>⏱️ 20 วิ/ข้อ • 10 ข้อ</span>
+            <span>ตัวคูณคะแนน 1.5x</span>
+          </div>
+        </button>
+
+        <!-- ระดับ 4: ผสมทุกระดับ -->
+        <button onclick="startGameWithDifficulty('mixed')" class="group text-left p-5 rounded-2xl bg-slate-900/85 hover:bg-violet-950/40 border border-violet-500/30 hover:border-violet-400 transition transform hover:-translate-y-1 shadow-lg">
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-3 py-1 rounded-full bg-violet-500/20 text-violet-300 text-xs font-bold border border-violet-400/30">โหมดท้าทาย • ผสมทุกระดับ</span>
+            <span class="text-2xl group-hover:scale-110 transition">⚡</span>
+          </div>
+          <h3 class="text-lg font-extrabold text-white mb-1.5">บททดสอบครบเครื่อง ม.4</h3>
+          <p class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
+            สุ่มรวมข้อสอบทั้งระดับง่าย ปานกลาง และยาก ไล่ระดับความเข้มข้นเหมือนข้อสอบจริง
+          </p>
+          <div class="flex items-center justify-between text-xs font-mono text-violet-300 pt-3 border-t border-slate-800">
+            <span>⏱️ 25 วิ/ข้อ • 10 ข้อ</span>
+            <span>ตัวคูณคะแนน 1.2x</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- หน้าจอที่ 3: หน้าเล่นเกม (QUIZ GAMEPLAY SCREEN) -->
+    <section id="quizScreen" class="hidden space-y-4">
+      <!-- แถบสถานะบนสุดของหน้าเล่น: ปุ่มออก + ตัวบ่งชี้ระดับ + คะแนน + คอมโบ -->
+      <div class="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2">
+          <button onclick="confirmReturnHome()" class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition" title="กลับหน้าหลัก">
+            ← ออก
+          </button>
+          <div>
+            <span class="text-[11px] text-slate-400 block">ข้อที่</span>
+            <span id="questionCounter" class="font-mono font-bold text-base sm:text-lg text-white">1 / 10</span>
+          </div>
+          <span id="activeDifficultyBadge" class="ml-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+            ปานกลาง
+          </span>
+        </div>
+
+        <!-- ตัวนับคอมโบ -->
+        <div id="comboBadge" class="px-3 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-xs font-semibold text-slate-400 flex items-center gap-1.5 transition-all">
+          <span>🔥 คอมโบ:</span>
+          <span id="comboCount" class="font-mono font-bold text-white">0x</span>
+        </div>
+
+        <!-- คะแนนสะสม -->
+        <div class="text-right">
+          <span class="text-[11px] text-slate-400 block">คะแนนรวม</span>
+          <span id="scoreDisplay" class="font-mono font-bold text-base sm:text-lg text-emerald-400">0</span>
+        </div>
+      </div>
+
+      <!-- หลอดจับเวลา (Timer Bar) -->
+      <div class="glass-panel rounded-2xl p-3 flex items-center gap-3">
+        <span class="text-xs font-mono font-bold text-cyan-300 shrink-0 w-14" id="timerText">25.0s</span>
+        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+          <div id="timerBar" class="h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-blue-500 transition-all duration-100" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- การ์ดคำถามและตัวเลือก -->
+      <div id="questionCard" class="glass-panel rounded-3xl p-5 sm:p-8">
+        <!-- หมวดหมู่ย่อยของโจทย์ -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <span id="topicBadge" class="px-3 py-1 rounded-full bg-violet-500/20 border border-violet-400/30 text-violet-300 text-xs font-medium">
+            หมวด: โครงสร้าง DNA
+          </span>
+          <span id="questionLevelTag" class="text-xs font-mono text-slate-400">
+            ระดับข้อ: ปานกลาง
+          </span>
+        </div>
+
+        <!-- ข้อความโจทย์ -->
+        <h2 id="questionText" class="text-lg sm:text-2xl font-bold text-white leading-relaxed mb-5">
+          กำลังโหลดคำถาม...
+        </h2>
+
+        <!-- กล่องแสดงลำดับเบส/ข้อมูลภาพประกอบโจทย์ (ถ้ามี) -->
+        <div id="sequenceBox" class="hidden mb-6 p-4 rounded-2xl bg-slate-950/90 border border-cyan-500/30 font-mono text-sm sm:text-base text-cyan-200 overflow-x-auto">
+        </div>
+
+        <!-- รายการตัวเลือก A B C D -->
+        <div id="optionsContainer" class="grid grid-cols-1 gap-3">
+        </div>
+
+        <!-- กล่องเฉลยและคำอธิบายหลังตอบ -->
+        <div id="feedbackBox" class="hidden mt-6 p-4 sm:p-5 rounded-2xl border animate-pop">
+          <div class="flex items-start gap-3">
+            <div id="feedbackIcon" class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 font-bold text-lg"></div>
+            <div class="flex-1">
+              <h3 id="feedbackTitle" class="font-bold text-base sm:text-lg mb-1"></h3>
+              <p id="feedbackExplanation" class="text-slate-200 text-xs sm:text-sm leading-relaxed"></p>
+            </div>
+          </div>
+
+          <div class="mt-4 flex justify-end">
+            <button id="nextBtn" onclick="nextQuestion()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+              <span id="nextBtnText">ข้อถัดไป</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- หน้าจอที่ 4: สรุปผลการแข่งขัน (RESULT SCREEN) -->
+    <section id="resultScreen" class="hidden glass-panel rounded-3xl p-5 sm:p-10 text-center animate-pop">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold mb-4">
+        <span>ขั้นตอนที่ 3/3</span>
+        <span>•</span>
+        <span>สรุปผลการทดสอบ</span>
+      </div>
+
+      <div id="rankEmoji" class="text-5xl sm:text-6xl mb-3">🏆</div>
+      <div id="rankBadge" class="inline-block px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-bold mb-2">
+        ระดับ: ศาสตราจารย์พันธุศาสตร์
+      </div>
+
+      <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-2">ภารกิจเสร็จสิ้น!</h2>
+      <p id="resultSubtitle" class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto mb-6">
+        บันทึกคะแนนลงในตารางจัดอันดับเรียบร้อยแล้ว
+      </p>
+
+      <!-- แถบแจ้งเตือนสถานะการบันทึกคะแนนลงตารางจัดอันดับ -->
+      <div id="leaderboardSaveNotice" class="max-w-xl mx-auto mb-6 p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 text-xs sm:text-sm text-emerald-200 flex items-center justify-center gap-2">
+        <span>🏅</span>
+        <span id="leaderboardSaveNoticeText">บันทึกคะแนนเข้าสู่ตารางจัดอันดับเรียบร้อยแล้ว!</span>
+      </div>
+
+      <!-- กล่องสถิติ 4 ช่อง -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto mb-7">
+        <div class="p-4 rounded-2xl bg-slate-900/85 border border-slate-800">
+          <div class="text-xs text-slate-400 mb-1">คะแนนรวม</div>
+          <div id="finalScore" class="font-mono text-2xl sm:text-3xl font-extrabold text-cyan-400">0</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-900/85 border border-slate-800">
+          <div class="text-xs text-slate-400 mb-1">ตอบถูก</div>
+          <div id="finalCorrect" class="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-400">0/10</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-900/85 border border-slate-800">
+          <div class="text-xs text-slate-400 mb-1">ความแม่นยำ</div>
+          <div id="finalAccuracy" class="font-mono text-2xl sm:text-3xl font-extrabold text-violet-400">0%</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-900/85 border border-slate-800">
+          <div class="text-xs text-slate-400 mb-1">คอมโบสูงสุด</div>
+          <div id="finalMaxCombo" class="font-mono text-2xl sm:text-3xl font-extrabold text-amber-400">0x</div>
+        </div>
+      </div>
+
+      <!-- สรุปรายข้อที่ตอบถูก/ผิด -->
+      <div class="max-w-2xl mx-auto mb-8 text-left">
+        <h3 class="text-sm font-bold text-slate-300 mb-3 flex items-center gap-2">
+          <span>📋 สรุปผลการตอบรายข้อ</span>
+        </h3>
+        <div id="reviewList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+        </div>
+      </div>
+
+      <!-- ปุ่มดำเนินการต่อ -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 flex-wrap">
+        <button onclick="openLeaderboardModal()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2">
+          <span>🏆</span>
+          <span>ดูตารางจัดอันดับ</span>
+        </button>
+
+        <button onclick="showScreen('difficulty')" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-sm shadow-lg transition">
+          🔄 เล่นอีกรอบ / เปลี่ยนระดับ
+        </button>
+
+        <button onclick="showScreen('welcome')" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm transition">
+          🏠 กลับหน้าหลัก
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 3. โมดัลลงทะเบียนชื่อผู้เล่น (PLAYER PROFILE MODAL) ==================== -->
+  <div id="profileModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div id="profileBox" class="glass-panel w-full max-w-md rounded-3xl overflow-hidden animate-pop">
+      <div class="px-6 py-4 bg-slate-900/95 border-b border-cyan-500/25 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🪪</span>
+          <div>
+            <h3 class="font-extrabold text-base sm:text-lg text-white">ลงทะเบียนนักวิจัย</h3>
+            <p class="text-xs text-cyan-300">ระบุชื่อผู้เล่นสำหรับบันทึกในตารางจัดอันดับ</p>
+          </div>
+        </div>
+        <button onclick="closeProfileModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- เลือกไอคอนประจำตัว -->
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-2">เลือกสัญลักษณ์ประจำตัว</label>
+          <div id="avatarPicker" class="grid grid-cols-6 gap-2">
+            <button type="button" onclick="selectAvatar('🧬')" data-avatar="🧬" class="avatar-opt p-2.5 rounded-xl bg-cyan-500/20 border-2 border-cyan-400 text-xl text-center transition">🧬</button>
+            <button type="button" onclick="selectAvatar('🔬')" data-avatar="🔬" class="avatar-opt p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-xl text-center transition">🔬</button>
+            <button type="button" onclick="selectAvatar('🧪')" data-avatar="🧪" class="avatar-opt p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-xl text-center transition">🧪</button>
+            <button type="button" onclick="selectAvatar('🦠')" data-avatar="🦠" class="avatar-opt p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-xl text-center transition">🦠</button>
+            <button type="button" onclick="selectAvatar('🌱')" data-avatar="🌱" class="avatar-opt p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-xl text-center transition">🌱</button>
+            <button type="button" onclick="selectAvatar('🧑‍🔬')" data-avatar="🧑‍🔬" class="avatar-opt p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-xl text-center transition">🧑‍🔬</button>
+          </div>
+        </div>
+
+        <!-- ช่องกรอกชื่อผู้เล่น -->
+        <div>
+          <label for="playerNameInput" class="block text-xs font-bold text-slate-300 mb-2">ชื่อผู้เล่น / ชื่อเล่น (แสดงบนตารางอันดับ)</label>
+          <input
+            type="text"
+            id="playerNameInput"
+            maxlength="24"
+            placeholder="เช่น น้องเบส ม.4/1 หรือ BioMaster"
+            onkeydown="if(event.key === 'Enter') savePlayerProfile()"
+            class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white text-sm placeholder-slate-500"
+          />
+          <p id="playerNameError" class="hidden mt-1.5 text-xs text-rose-400">กรุณากรอกชื่อผู้เล่นก่อนเริ่มภารกิจ</p>
+          <p class="mt-2 text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-400/25 rounded-xl px-3 py-2">
+            ⚠️ กติกาการแข่งขัน: ใน 1 รอบการแข่งขัน (<span class="font-bold">รอบที่ #<span id="profileModalRoundNum">1</span></span>) สามารถเล่นและบันทึกคะแนนได้เพียง <span class="font-bold">1 ครั้งต่อผู้เล่น</span>
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeProfileModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">
+            ยกเลิก
+          </button>
+          <button type="button" onclick="savePlayerProfile()" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-extrabold text-sm shadow-lg transition">
+            บันทึกและไปต่อ →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. โมดัลแจ้งเตือนจำกัดการเล่น 1 ครั้งต่อรอบ (ROUND LIMIT MODAL) ==================== -->
+  <div id="roundLimitModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-md rounded-3xl overflow-hidden animate-pop p-6 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl mx-auto mb-4">
+        ⏳
+      </div>
+      <h3 class="text-xl font-extrabold text-white mb-2">คุณได้ร่วมแข่งขันในรอบนี้แล้ว!</h3>
+      <p id="roundLimitMessage" class="text-slate-300 text-xs sm:text-sm leading-relaxed mb-5">
+        กติกาจำกัดการเล่น 1 ครั้งต่อ 1 รอบการแข่งขัน กรุณารอผู้ดูแลระบบเปิดรอบใหม่เพื่อลงแข่งอีกครั้ง
+      </p>
+
+      <!-- แสดงคะแนนเดิมของผู้เล่นในรอบนี้ -->
+      <div id="roundLimitScoreCard" class="p-4 rounded-2xl bg-slate-900/90 border border-cyan-500/30 mb-6 text-left">
+        <div class="text-[11px] text-slate-400 mb-1">สถิติของคุณในรอบที่ #<span id="limitRoundNumber">1</span></div>
+        <div class="flex items-center justify-between">
+          <div>
+            <div id="limitPlayerName" class="font-bold text-white text-sm">นักวิจัย</div>
+            <div id="limitPlayerDetail" class="text-xs text-slate-400">ระดับ: ปานกลาง • ถูก 8/10</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] text-slate-400">คะแนนที่ได้</div>
+            <div id="limitPlayerScore" class="font-mono font-extrabold text-xl text-amber-300">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button onclick="closeRoundLimitModal(); openLeaderboardModal();" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg transition">
+          🏆 ดูตารางจัดอันดับ
+        </button>
+        <button onclick="closeRoundLimitModal()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm transition">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. โมดัลตารางจัดอันดับ (LEADERBOARD MODAL) ==================== -->
+  <div id="leaderboardModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div id="leaderboardBox" class="glass-panel w-full max-w-2xl max-h-[88vh] rounded-3xl flex flex-col overflow-hidden animate-pop">
+      <!-- ส่วนหัว Modal -->
+      <div class="px-6 py-4 bg-slate-900/95 border-b border-amber-500/25 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🏆</span>
+          <div>
+            <h3 class="font-extrabold text-base sm:text-lg text-white">ตารางจัดอันดับนักพันธุศาสตร์</h3>
+            <p class="text-xs text-amber-300">รอบการแข่งขันที่ #<span id="lbRoundBadge">1</span> • จัดเรียงตามคะแนนสูงสุด</p>
+          </div>
+        </div>
+        <button onclick="closeLeaderboardModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- ตัวกรองตามระดับความยาก -->
+      <div class="px-5 pt-4 pb-2 flex flex-wrap items-center gap-1.5 border-b border-slate-800/80">
+        <button onclick="setLeaderboardFilter('all')" data-lb-filter="all" class="lb-filter-btn px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold transition">
+          ทั้งหมด
+        </button>
+        <button onclick="setLeaderboardFilter('easy')" data-lb-filter="easy" class="lb-filter-btn px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium hover:bg-slate-700 transition">
+          🌱 ง่าย
+        </button>
+        <button onclick="setLeaderboardFilter('medium')" data-lb-filter="medium" class="lb-filter-btn px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium hover:bg-slate-700 transition">
+          🔬 ปานกลาง
+        </button>
+        <button onclick="setLeaderboardFilter('hard')" data-lb-filter="hard" class="lb-filter-btn px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium hover:bg-slate-700 transition">
+          🧬 ยาก
+        </button>
+        <button onclick="setLeaderboardFilter('mixed')" data-lb-filter="mixed" class="lb-filter-btn px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium hover:bg-slate-700 transition">
+          ⚡ ผสมทุกระดับ
+        </button>
+      </div>
+
+      <!-- รายการอันดับ -->
+      <div id="leaderboardList" class="p-5 overflow-y-auto flex-1 space-y-2.5">
+      </div>
+
+      <!-- ส่วนท้าย Modal -->
+      <div class="px-6 py-3.5 bg-slate-900/95 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-400">* แถบสีทองเรืองแสงคือสถิติล่าสุดของคุณ</span>
+        <div class="flex items-center gap-2.5">
+          <button onclick="closeLeaderboardModal()" class="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition">
+            ปิดตารางอันดับ
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. โมดัลผู้ดูแลระบบ (ADMIN LOGIN & DASHBOARD MODAL) ==================== -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div id="adminModalBox" class="glass-panel w-full max-w-4xl max-h-[90vh] rounded-3xl flex flex-col overflow-hidden animate-pop">
+      <!-- ส่วนหัว Modal -->
+      <div class="px-6 py-4 bg-slate-900/95 border-b border-rose-500/25 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🛡️</span>
+          <div>
+            <h3 class="font-extrabold text-base sm:text-lg text-white">ระบบควบคุมผู้ดูแลระบบ (Admin Control)</h3>
+            <p class="text-xs text-rose-300">จัดการรอบการแข่งขัน สถิติตารางจัดอันดับ และตรวจสอบคลังข้อสอบ</p>
+          </div>
+        </div>
+        <button onclick="closeAdminModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- ส่วนเนื้อหา Admin -->
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-5">
+        <!-- มุมมองที่ 1: ฟอร์มล็อกอินแอดมิน (เมื่อยังไม่ล็อกอิน) -->
+        <div id="adminLoginView" class="max-w-md mx-auto space-y-4 py-2">
+          <div>
+            <label for="adminPasswordInput" class="block text-xs sm:text-sm font-bold text-slate-200 mb-2">
+              รหัสผ่านผู้ดูแลระบบ (Admin Password)
+            </label>
+            <input
+              type="password"
+              id="adminPasswordInput"
+              placeholder="กรอกรหัสผ่านแอดมิน..."
+              onkeydown="if(event.key === 'Enter') handleAdminLogin()"
+              class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-rose-400 focus:outline-none text-white text-sm"
+            />
+            <p id="adminLoginError" class="hidden mt-2 text-xs text-rose-400 font-semibold">
+              ❌ รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง
+            </p>
+          </div>
+
+          <button type="button" onclick="handleAdminLogin()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-slate-950 font-extrabold text-sm shadow-lg transition">
+            🔓 เข้าสู่ระบบผู้ดูแลระบบ
+          </button>
+        </div>
+
+        <!-- มุมมองที่ 2: แผงควบคุมแอดมิน (Admin Dashboard เมื่อล็อกอินแล้ว) -->
+        <div id="adminDashboardView" class="hidden space-y-5">
+          <!-- แถบเลือกแท็บภายใน Admin Dashboard -->
+          <div class="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-950/80 border border-slate-800">
+            <button id="adminTabControlBtn" type="button" onclick="switchAdminTab('control')" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-500/25 border border-rose-400/40 text-rose-200 font-bold text-xs sm:text-sm transition">
+              🎛️ ควบคุมรอบ & สถิติ
+            </button>
+            <button id="adminTabBankBtn" type="button" onclick="switchAdminTab('bank')" class="flex-1 py-2.5 px-4 rounded-xl bg-transparent border border-transparent text-slate-400 hover:text-white font-bold text-xs sm:text-sm transition">
+              📚 คลังข้อสอบทั้งหมด (<span id="adminBankTotalTab">150</span> ข้อ)
+            </button>
+          </div>
+
+          <!-- แจ้งเตือนสถานะการทำงานของแอดมิน -->
+          <div id="adminToastMsg" class="hidden p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-xs sm:text-sm text-emerald-200 font-medium">
+          </div>
+
+          <!-- แท็บย่อย A: ควบคุมรอบการแข่งขันและสถิติ -->
+          <div id="adminControlTabContent" class="space-y-5">
+            <!-- แถบสถานะรอบปัจจุบัน -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-4 rounded-2xl bg-slate-900/90 border border-cyan-500/30 text-center">
+                <div class="text-xs text-slate-400 mb-1">รอบการแข่งขันปัจจุบัน</div>
+                <div class="font-mono text-2xl sm:text-3xl font-extrabold text-cyan-300">
+                  #<span id="adminCurrentRound">1</span>
+                </div>
+              </div>
+              <div class="p-4 rounded-2xl bg-slate-900/90 border border-amber-500/30 text-center">
+                <div class="text-xs text-slate-400 mb-1">ผู้เล่นที่ส่งคะแนนในรอบนี้</div>
+                <div class="font-mono text-2xl sm:text-3xl font-extrabold text-amber-300">
+                  <span id="adminRoundParticipants">0</span> คน
+                </div>
+              </div>
+            </div>
+
+            <!-- การดำเนินการหลักของแอดมิน -->
+            <div class="space-y-3">
+              <div class="p-4 rounded-2xl bg-slate-900/85 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h4 class="font-bold text-sm text-emerald-300">🚀 เปิดรอบการแข่งขันใหม่ (New Round)</h4>
+                  <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                    เพิ่มเลขรอบเป็นรอบถัดไป ปลดล็อกให้ผู้เล่นทุกคนสามารถเข้ามาแข่งขันใหม่ได้อีกคนละ 1 ครั้ง (พร้อมล้างตารางอันดับเพื่อเริ่มรอบใหม่)
+                  </p>
+                </div>
+                <button type="button" onclick="adminStartNewRound()" class="px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-extrabold text-xs shrink-0 shadow-lg transition">
+                  เปิดรอบใหม่ทันที
+                </button>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-900/85 border border-rose-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h4 class="font-bold text-sm text-rose-300">🗑️ ล้างตารางจัดอันดับ & รีเซ็ตสิทธิ์รอบนี้</h4>
+                  <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                    ลบรายชื่อและคะแนนทั้งหมดในตารางจัดอันดับของรอบปัจจุบัน และคืนสิทธิ์ให้สามารถเล่นรอบนี้ใหม่ได้
+                  </p>
+                </div>
+                <button type="button" onclick="adminClearLeaderboard()" class="px-5 py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-rose-200 font-bold text-xs shrink-0 transition">
+                  ล้างตารางคะแนน
+                </button>
+              </div>
+            </div>
+
+            <!-- เปลี่ยนรหัสผ่านแอดมิน -->
+            <div class="p-4 rounded-2xl bg-slate-900/85 border border-slate-700 space-y-3">
+              <h4 class="font-bold text-sm text-white">🔑 เปลี่ยนรหัสผ่านผู้ดูแลระบบ</h4>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  id="newAdminPasswordInput"
+                  placeholder="กรอกรหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)"
+                  class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white text-xs sm:text-sm"
+                />
+                <button type="button" onclick="adminChangePassword()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/30 text-cyan-300 font-bold text-xs shrink-0 transition">
+                  บันทึกรหัสใหม่
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- แท็บย่อย B: ตรวจสอบคลังข้อสอบทั้งหมด (150 ข้อ) -->
+          <div id="adminBankTabContent" class="hidden space-y-4">
+            <!-- แถบสถิติจำนวนข้อสอบแยกตามระดับ -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-700 text-center">
+                <div class="text-[11px] text-slate-400">ทั้งหมดในคลัง</div>
+                <div class="font-mono text-lg font-extrabold text-white"><span id="bankStatAll">150</span> ข้อ</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-center">
+                <div class="text-[11px] text-emerald-300">🌱 ระดับง่าย</div>
+                <div class="font-mono text-lg font-extrabold text-emerald-400"><span id="bankStatEasy">50</span> ข้อ</div>
+              </div>
+              <div class="p-3 rounded-xl bg-cyan-950/40 border border-cyan-500/30 text-center">
+                <div class="text-[11px] text-cyan-300">🔬 ระดับปานกลาง</div>
+                <div class="font-mono text-lg font-extrabold text-cyan-400"><span id="bankStatMedium">50</span> ข้อ</div>
+              </div>
+              <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-center">
+                <div class="text-[11px] text-rose-300">🧬 ระดับยาก</div>
+                <div class="font-mono text-lg font-extrabold text-rose-400"><span id="bankStatHard">50</span> ข้อ</div>
+              </div>
+            </div>
+
+            <!-- ช่องค้นหาและตัวกรองข้อสอบ -->
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                id="adminBankSearchInput"
+                oninput="renderAdminQuestionBank()"
+                placeholder="🔍 ค้นหาโจทย์ หมวดหมู่ หรือคำเฉลย..."
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white text-xs sm:text-sm"
+              />
+              <select
+                id="adminBankLevelFilter"
+                onchange="renderAdminQuestionBank()"
+                class="px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-slate-200 text-xs sm:text-sm"
+              >
+                <option value="all">ทุกระดับความยาก</option>
+                <option value="easy">🌱 ง่าย (Easy)</option>
+                <option value="medium">🔬 ปานกลาง (Medium)</option>
+                <option value="hard">🧬 ยาก (Hard)</option>
+              </select>
+            </div>
+
+            <!-- รายการข้อสอบพร้อมตัวเลือกและเฉลยละเอียด -->
+            <div id="adminQuestionBankList" class="space-y-3 max-h-[46vh] overflow-y-auto pr-1">
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2 border-t border-slate-800">
+            <button type="button" onclick="handleAdminLogout()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">
+              ออกจากระบบแอดมิน
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. โมดัลสรุปแนวคิด & ตัวอย่างการเขียนตอบแบบ CER ==================== -->
+  <div id="cheatSheetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div id="cheatSheetBox" class="glass-panel w-full max-w-3xl max-h-[88vh] rounded-3xl flex flex-col overflow-hidden animate-pop">
+      <!-- ส่วนหัว Modal -->
+      <div class="px-6 py-4 bg-slate-900/95 border-b border-cyan-500/25 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">🧬</span>
+          <div>
+            <h3 class="font-bold text-base sm:text-lg text-white">คู่มือห้องแล็บ: สูตรพันธุศาสตร์ ม.4 & แนวคิด CER</h3>
+            <p class="text-xs text-cyan-300">ทบทวนก่อนลงสนาม หรือเปิดดูระหว่างฝึกซ้อมได้ตลอดเวลา</p>
+          </div>
+        </div>
+        <button onclick="toggleCheatSheet(false)" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- เนื้อหาภายใน Modal -->
+      <div class="p-6 overflow-y-auto space-y-5 text-sm leading-relaxed">
+        <!-- หมวด 1: คู่เบสและกฎชาร์กาฟฟ์ -->
+        <div class="p-4 rounded-2xl bg-slate-900/80 border border-cyan-500/20">
+          <h4 class="font-bold text-cyan-300 mb-2">1. โครงสร้าง DNA & กฎของชาร์กาฟฟ์ (Chargaff's Rules)</h4>
+          <ul class="space-y-1.5 text-slate-300 text-xs sm:text-sm list-disc list-inside">
+            <li><strong>DNA คู่สม:</strong> <span class="font-mono text-emerald-300">A = T</span> (พันธะไฮโดรเจน 2 พันธะ) และ <span class="font-mono text-cyan-300">C ≡ G</span> (พันธะไฮโดรเจน 3 พันธะ)</li>
+            <li><strong>ทิศทางสายเกลียวคู่:</strong> สวนทางกัน (Antiparallel) เช่น <span class="font-mono">5'-ATGC-3'</span> เข้าคู่กับ <span class="font-mono">3'-TACG-5'</span></li>
+            <li><strong>การถอดรหัส (Transcription):</strong> DNA แม่แบบ (<span class="font-mono">3'→5'</span>) สร้าง mRNA (<span class="font-mono">5'→3'</span>) โดยเปลี่ยน T เป็น <strong>U (Uracil)</strong></li>
+            <li><strong>รหัสพันธุกรรม (Codon):</strong> รหัสเริ่มต้นคือ <span class="font-mono text-amber-300">5'-AUG-3'</span> (กรดอะมิโน Methionine) และรหัสหยุดคือ <span class="font-mono text-rose-300">UAA, UAG, UGA</span></li>
+          </ul>
+        </div>
+
+        <!-- หมวด 2: การถ่ายทอดลักษณะทางพันธุกรรม -->
+        <div class="p-4 rounded-2xl bg-slate-900/80 border border-emerald-500/20">
+          <h4 class="font-bold text-emerald-300 mb-2">2. กฎของเมนเดล & การถ่ายทอดนอกเหนือกฎเมนเดล</h4>
+          <ul class="space-y-1.5 text-slate-300 text-xs sm:text-sm list-disc list-inside">
+            <li><strong>Monohybrid Cross (<span class="font-mono">Aa × Aa</span>):</strong> อัตราส่วนฟีโนไทป์ <strong>3 : 1</strong> | จีโนไทป์ <strong>1 : 2 : 1</strong> (<span class="font-mono">AA : Aa : aa</span>)</li>
+            <li><strong>Dihybrid Cross (<span class="font-mono">AaBb × AaBb</span>):</strong> อัตราส่วนฟีโนไทป์ <strong>9 : 3 : 3 : 1</strong></li>
+            <li><strong>หมู่เลือด ABO (Multiple Alleles & Codominance):</strong> <span class="font-mono">I<sup>A</sup></span> และ <span class="font-mono">I<sup>B</sup></span> เด่นร่วมกัน และข่ม <span class="font-mono">i</span> อย่างสมบูรณ์</li>
+            <li><strong>ยีนบนโครโมโซม X (X-linked Recessive):</strong> เช่น ตาบอดสี ฮีโมฟีเลีย พบในเพศชาย (<span class="font-mono">X<sup>a</sup>Y</span>) มากกว่าเพศหญิง และพ่อที่เป็นโรคจะถ่ายทอดยีนให้ <strong>ลูกสาวทุกคน</strong> แต่ไม่ให้ลูกชาย</li>
+          </ul>
+        </div>
+
+        <!-- หมวด 3: แนวทางการเขียนคำอธิบายเชิงวิทยาศาสตร์แบบ CER -->
+        <div class="p-4 rounded-2xl bg-gradient-to-br from-violet-950/50 to-slate-900/90 border border-violet-400/30">
+          <h4 class="font-bold text-violet-300 mb-2">3. เทคนิคการวิเคราะห์โจทย์ตามกรอบ CER (Claim - Evidence - Reasoning)</h4>
+          <p class="text-xs text-slate-300 mb-3">
+            การทำโจทย์พันธุศาสตร์ให้แม่นยำ ควรฝึกเชื่อมโยงคำตอบด้วยโครงสร้างทางวิทยาศาสตร์ 3 ขั้นตอน ดังนี้:
+          </p>
+          <div class="space-y-2 text-xs sm:text-sm">
+            <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
+              <strong class="text-cyan-300">C (Claim - ข้อกล่าวอ้าง):</strong> ระบุคำตอบหรือข้อสรุปที่ชัดเจนตรงคำถาม (เช่น <em>"ลูกมีโอกาสเป็นหมู่เลือด O ร้อยละ 25"</em>)
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
+              <strong class="text-emerald-300">E (Evidence - หลักฐาน/ข้อมูล):</strong> ยกข้อมูลจากโจทย์หรือแผนภาพพันธุประวัติมาอ้างอิง (เช่น <em>"พ่อมีหมู่เลือด A พันทาง (I<sup>A</sup>i) และแม่มีหมู่เลือด B พันทาง (I<sup>B</sup>i)"</em>)
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
+              <strong class="text-amber-300">R (Reasoning - การให้เหตุผลทางวิทยาศาสตร์):</strong> อธิบายด้วยหลักการทางพันธุศาสตร์ว่าเหตุใดหลักฐานจึงนำไปสู่ข้อสรุปนั้น (เช่น <em>"ตามกฎการแยกของเมนเดล เซลล์สืบพันธุ์ที่มีแอลลีล i จากพ่อและแม่มีโอกาสปฏิสนธิกันได้จีโนไทป์ ii เท่ากับ 1/2 × 1/2 = 1/4 หรือ 25%"</em>)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ส่วนท้าย Modal -->
+      <div class="px-6 py-3.5 bg-slate-900/95 border-t border-slate-800 flex justify-end">
+        <button onclick="toggleCheatSheet(false)" class="px-5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs sm:text-sm transition">
+          เข้าใจแล้ว กลับสู่เกม
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 8. ส่วนท้ายเว็บ (FOOTER) ==================== -->
+  <footer class="border-t border-slate-800/80 py-3 px-4 text-center text-[11px] sm:text-xs text-slate-400">
+    DNA Quest • สื่อการเรียนรู้เชิงโต้ตอบวิชาชีววิทยา เรื่อง พันธุศาสตร์ ระดับชั้นมัธยมศึกษาปีที่ 4
+  </footer>
+
+  <!-- ==================== 9. สคริปต์การทำงานทั้งหมด (JAVASCRIPT) ==================== -->
+  <script>
+    // =========================================================================
+    // 1. คลังข้อสอบพันธุศาสตร์ ม.4 แบบครบ 150 ข้อ (ง่าย 50 | ปานกลาง 50 | ยาก 50)
+    // =========================================================================
+
+    // ข้อสอบหลัก 30 ข้อ
+    const BASE_QUESTION_BANK = [
+      // -------------------- ระดับ: ง่าย (EASY) 10 ข้อ --------------------
+      {
+        id: 'E01',
+        difficulty: 'easy',
+        topic: 'โครงสร้าง DNA',
+        question: 'หน่วยย่อยที่สุด (Monomer) ที่ประกอบกันขึ้นเป็นสายพอลินิวคลีโอไทด์ของ DNA คือข้อใด',
+        sequence: null,
+        options: [
+          'กรดอะมิโน (Amino acid)',
+          'นิวคลีโอไทด์ (Nucleotide)',
+          'กรดไขมันและกลีเซอรอล (Fatty acid & Glycerol)',
+          'มอโนแซ็กคาไรด์ (Monosaccharide)'
+        ],
+        answerIndex: 1,
+        explanation: 'สาย DNA และ RNA เกิดจากหน่วยย่อยที่เรียกว่า "นิวคลีโอไทด์ (Nucleotide)" มาเชื่อมต่อกันด้วยพันธะฟอสโฟไดเอสเทอร์ โดย 1 นิวคลีโอไทด์ประกอบด้วย น้ำตาลเพนโทส หมู่ฟอสเฟต และเบสที่มีไนโตรเจนเป็นองค์ประกอบ'
+      },
+      {
+        id: 'E02',
+        difficulty: 'easy',
+        topic: 'คู่เบสใน DNA',
+        question: 'หากสาย DNA เส้นหนึ่งมีลำดับเบส 5\'-A-T-G-C-C-A-3\' สายคู่สม (Complementary strand) จะมีลำดับเบสและทิศทางตรงกับข้อใด',
+        sequence: 'DNA ต้นแบบ:  5\' - A - T - G - C - C - A - 3\'',
+        options: [
+          '5\' - T - A - C - G - G - T - 3\'',
+          '3\' - T - A - C - G - G - T - 5\'',
+          '3\' - U - A - C - G - G - U - 5\'',
+          '5\' - U - A - C - G - G - U - 3\''
+        ],
+        answerIndex: 1,
+        explanation: 'สายคู่ของ DNA มีทิศทางสวนทางกัน (Antiparallel) จาก 5\'→3\' คู่กับ 3\'→5\' และจับคู่เบสคู่สมคือ A คู่กับ T และ G คู่กับ C ดังนั้นจะได้สายคู่สมคือ 3\'-T-A-C-G-G-T-5\''
+      },
+      {
+        id: 'E03',
+        difficulty: 'easy',
+        topic: 'ความแตกต่างของ DNA และ RNA',
+        question: 'เบสที่มีไนโตรเจนเป็นองค์ประกอบชนิดใดที่พบเฉพาะในโมเลกุลของ RNA เท่านั้น และไม่พบใน DNA',
+        sequence: null,
+        options: [
+          'อะดีนีน (Adenine : A)',
+          'กวานีน (Guanine : G)',
+          'ยูราซิล (Uracil : U)',
+          'ไซโทซีน (Cytosine : C)'
+        ],
+        answerIndex: 2,
+        explanation: 'DNA ประกอบด้วยเบส 4 ชนิดคือ A, T, C, G ส่วน RNA จะใช้เบส ยูราซิล (Uracil : U) แทนที่ ไทมีน (Thymine : T) จึงมีเบสเป็น A, U, C, G'
+      },
+      {
+        id: 'E04',
+        difficulty: 'easy',
+        topic: 'พันธะระหว่างคู่เบส',
+        question: 'คู่เบส G และ C ในสายเกลียวคู่ของ DNA ยึดเหนี่ยวกันด้วยพันธะชนิดใดและมีจำนวนกี่พันธะ',
+        sequence: null,
+        options: [
+          'พันธะไฮโดรเจน 2 พันธะ',
+          'พันธะไฮโดรเจน 3 พันธะ',
+          'พันธะฟอสโฟไดเอสเทอร์ 2 พันธะ',
+          'พันธะเพปไทด์ 3 พันธะ'
+        ],
+        answerIndex: 1,
+        explanation: 'เบส G (Guanine) และ C (Cytosine) จับคู่กันด้วยพันธะไฮโดรเจน 3 พันธะ ส่วนเบส A และ T จับคู่กันด้วยพันธะไฮโดรเจน 2 พันธะ ทำให้บริเวณที่มี G-C สูงมีความเสถียรต่อความร้อนมากกว่า'
+      },
+      {
+        id: 'E05',
+        difficulty: 'easy',
+        topic: 'กฎของเมนเดล',
+        question: 'สิ่งมีชีวิตที่มีจีโนไทป์แบบ "เฮเทอโรไซกัส" (Heterozygous) คือข้อใด',
+        sequence: null,
+        options: [
+          'TT',
+          'tt',
+          'Tt',
+          'AABB'
+        ],
+        answerIndex: 2,
+        explanation: 'เฮเทอโรไซกัส (Heterozygous หรือ พันทาง) คือจีโนไทป์ที่ประกอบด้วยแอลลีลต่างกัน 2 รูปแบบบนตำแหน่งเดียวกันของฮอมอโลกัสโครโมโซม เช่น Tt ส่วน TT, tt และ AABB เป็นฮอมอไซกัส (พันธุ์แท้)'
+      },
+      {
+        id: 'E06',
+        difficulty: 'easy',
+        topic: 'โครโมโซมมนุษย์',
+        question: 'เซลล์ร่างกายปกติของมนุษย์เพศชายมีจำนวนโครโมโซมและการเขียนสัญลักษณ์โครโมโซมตรงกับข้อใด',
+        sequence: null,
+        options: [
+          '44 + XX',
+          '44 + XY',
+          '22 + X',
+          '22 + Y'
+        ],
+        answerIndex: 1,
+        explanation: 'เซลล์ร่างกายมนุษย์มีโครโมโซม 46 แท่ง (23 คู่) แบ่งเป็นออโตโซม 44 แท่ง และโครโมโซมเพศ 2 แท่ง โดยเพศชายเขียนเป็น 44 + XY และเพศหญิงเขียนเป็น 44 + XX'
+      },
+      {
+        id: 'E07',
+        difficulty: 'easy',
+        topic: 'การแสดงออกของยีน',
+        question: 'กระบวนการสังเคราะห์สาย mRNA โดยใช้สาย DNA เป็นแม่แบบ เรียกว่ากระบวนการใด',
+        sequence: 'DNA  --->  mRNA  --->  โปรตีน',
+        options: [
+          'การจำลองตัวเองของ DNA (DNA Replication)',
+          'การถอดรหัส (Transcription)',
+          'การแปลรหัส (Translation)',
+          'การกลายพันธุ์ (Mutation)'
+        ],
+        answerIndex: 1,
+        explanation: 'การสังเคราะห์ RNA จากแม่แบบ DNA เรียกว่า การถอดรหัส (Transcription) ซึ่งเกิดขึ้นในนิวเคลียสของเซลล์ยูคาริโอต ส่วนการเปลี่ยนรหัส mRNA เป็นโปรตีนเรียกว่า การแปลรหัส (Translation)'
+      },
+      {
+        id: 'E08',
+        difficulty: 'easy',
+        topic: 'รหัสพันธุกรรม (Codon)',
+        question: 'รหัสพันธุกรรมเริ่มต้น (Start Codon) บนสาย mRNA ที่พบทั่วไปในสิ่งมีชีวิตคือรหัสใด',
+        sequence: null,
+        options: [
+          '5\'-UAA-3\'',
+          '5\'-UAG-3\'',
+          '5\'-AUG-3\'',
+          '5\'-UGA-3\''
+        ],
+        answerIndex: 2,
+        explanation: 'รหัสเริ่มต้น (Start Codon) คือ 5\'-AUG-3\' ซึ่งกำหนดกรดอะมิโนเมไทโอนีน (Methionine) ส่วน UAA, UAG และ UGA เป็นรหัสหยุด (Stop Codon)'
+      },
+      {
+        id: 'E09',
+        difficulty: 'easy',
+        topic: 'การถ่ายทอดลักษณะทางพันธุกรรม',
+        question: 'การผสมพันธุ์ระหว่างถั่วลันเตาต้นสูงพันธุ์แท้ (TT) กับต้นเตี้ยพันธุ์แท้ (tt) รุ่นลูก F1 จะมีลักษณะอย่างไร',
+        sequence: 'P :   TT (ต้นสูง)   ×   tt (ต้นเตี้ย)',
+        options: [
+          'ต้นสูงทั้งหมด (จีโนไทป์ Tt)',
+          'ต้นเตี้ยทั้งหมด (จีโนไทป์ tt)',
+          'ต้นสูงต่อต้นเตี้ย อัตราส่วน 3 : 1',
+          'ต้นสูงปานกลางทั้งหมด (จีโนไทป์ Tt)'
+        ],
+        answerIndex: 0,
+        explanation: 'ตามหลักการข่มอย่างสมบูรณ์ของเมนเดล รุ่นพ่อแม่ TT × tt จะให้ลูก F1 ที่มีจีโนไทป์เป็น Tt ทั้งหมด 100% และแสดงฟีโนไทป์เป็นต้นสูงทั้งหมด'
+      },
+      {
+        id: 'E10',
+        difficulty: 'easy',
+        topic: 'การจำลอง DNA',
+        question: 'การจำลองตัวเองของ DNA (DNA Replication) เป็นไปตามกลไกแบบใด',
+        sequence: null,
+        options: [
+          'แบบอนุรักษ์ทั้งหมด (Conservative)',
+          'แบบกึ่งอนุรักษ์ (Semiconservative)',
+          'แบบกระจายตัว (Dispersive)',
+          'แบบสุ่มสลับสาย (Random)'
+        ],
+        answerIndex: 1,
+        explanation: 'การจำลอง DNA เป็นแบบกึ่งอนุรักษ์ (Semiconservative replication) โดย DNA โมเลกุลใหม่แต่ละโมเลกุลจะประกอบด้วยสายพอลินิวคลีโอไทด์เดิม 1 สาย และสายที่สังเคราะห์ขึ้นใหม่ 1 สาย'
+      },
+
+      // -------------------- ระดับ: ปานกลาง (MEDIUM) 10 ข้อ --------------------
+      {
+        id: 'M01',
+        difficulty: 'medium',
+        topic: 'การถอดรหัส (Transcription)',
+        question: 'หากสาย DNA แม่แบบ (Template strand) มีลำดับเบส 3\'-T-A-C-G-G-A-T-C-T-5\' สาย mRNA ที่ถอดรหัสได้จะมีลำดับเบสตรงกับข้อใด',
+        sequence: 'DNA แม่แบบ:  3\' - T A C - G G A - T C T - 5\'',
+        options: [
+          '5\' - A U G - C C U - A G A - 3\'',
+          '3\' - A U G - C C U - A G A - 5\'',
+          '5\' - T A C - G G A - U C U - 3\'',
+          '5\' - U A C - G G A - U C U - 3\''
+        ],
+        answerIndex: 0,
+        explanation: 'เอนไซม์ RNA polymerase อ่านสาย DNA แม่แบบในทิศทาง 3\'→5\' และสร้างสาย mRNA ในทิศทาง 5\'→3\' โดยจับคู่เบส A→U, T→A, C→G, G→C จึงได้ 5\'-AUG-CCU-AGA-3\''
+      },
+      {
+        id: 'M02',
+        difficulty: 'medium',
+        topic: 'กฎของเมนเดล (Monohybrid)',
+        question: 'เมื่อผสมถั่วลันเตาเมล็ดกลมพันทาง (Rr) เข้าด้วยกันเอง โอกาสที่จะได้ลูกที่มีเมล็ดกลมพันธุ์แท้ (RR) คิดเป็นร้อยละเท่าใด',
+        sequence: 'Rr  ×  Rr',
+        options: [
+          'ร้อยละ 25',
+          'ร้อยละ 50',
+          'ร้อยละ 75',
+          'ร้อยละ 100'
+        ],
+        answerIndex: 0,
+        explanation: 'จาก Rr × Rr จะได้จีโนไทป์ของลูกในอัตราส่วน 1 RR : 2 Rr : 1 rr ดังนั้นโอกาสเกิดจีโนไทป์ RR เท่ากับ 1/4 หรือคิดเป็นร้อยละ 25'
+      },
+      {
+        id: 'M03',
+        difficulty: 'medium',
+        topic: 'หมู่เลือด ABO (Multiple Alleles)',
+        question: 'พ่อมีหมู่เลือด A พันทาง (I^A i) และแม่มีหมู่เลือด B พันทาง (I^B i) โอกาสที่ลูกคนแรกจะมีหมู่เลือด O ตรงกับข้อใด',
+        sequence: 'พ่อ: Iᴬi   ×   แม่: Iᴮi',
+        options: [
+          '0% (ไม่มีโอกาสเลย)',
+          '25% (1 ใน 4)',
+          '50% (1 ใน 2)',
+          '75% (3 ใน 4)'
+        ],
+        answerIndex: 1,
+        explanation: 'จีโนไทป์ของลูกที่เป็นไปได้คือ IᴬIᴮ (หมู่ AB), Iᴬi (หมู่ A), Iᴮi (หมู่ B) และ ii (หมู่ O) อย่างละ 1/4 ดังนั้นโอกาสได้หมู่เลือด O คือ 1/4 หรือ 25%'
+      },
+      {
+        id: 'M04',
+        difficulty: 'medium',
+        topic: 'การข่มไม่สมบูรณ์ (Incomplete Dominance)',
+        question: 'ดอกลิ้นมังกรสีแดง (RR) ผสมกับสีขาว (WW) ได้ลูก F1 สีชมพู (RW) หากนำรุ่น F1 ผสมกันเอง อัตราส่วนฟีโนไทป์ในรุ่น F2 จะเป็นอย่างไร',
+        sequence: 'F1 :  RW (สีชมพู)  ×  RW (สีชมพู)',
+        options: [
+          'สีแดง : สีขาว = 3 : 1',
+          'สีแดง : สีชมพู : สีขาว = 1 : 2 : 1',
+          'สีชมพูทั้งหมด 100%',
+          'สีแดง : สีชมพู = 2 : 1'
+        ],
+        answerIndex: 1,
+        explanation: 'ในการข่มไม่สมบูรณ์ (Incomplete Dominance) จีโนไทป์แต่ละแบบจะแสดงฟีโนไทป์แตกต่างกันชัดเจน เมื่อผสม RW × RW จะได้ลูก 1 RR (แดง) : 2 RW (ชมพู) : 1 WW (ขาว)'
+      },
+      {
+        id: 'M05',
+        difficulty: 'medium',
+        topic: 'การแปลรหัส (Translation)',
+        question: 'สาย mRNA ยาว 36 นิวคลีโอไทด์ (รวมรหัสเริ่มต้น 1 โคดอน และรหัสหยุด 1 โคดอน) จะแปลรหัสได้สายพอลิเพปไทด์ที่ประกอบด้วยกรดอะมิโนกี่โมเลกุล',
+        sequence: 'mRNA = 36 นิวคลีโอไทด์ (รวม Start & Stop codon)',
+        options: [
+          '12 โมเลกุล',
+          '11 โมเลกุล',
+          '10 โมเลกุล',
+          '36 โมเลกุล'
+        ],
+        answerIndex: 1,
+        explanation: 'นิวคลีโอไทด์ 36 ตัว แบ่งได้ 36 ÷ 3 = 12 โคดอน แต่โคดอนสุดท้ายคือ Stop Codon ซึ่งไม่กำหนดกรดอะมิโน จึงได้กรดอะมิโนทั้งหมด 12 - 1 = 11 โมเลกุล'
+      },
+      {
+        id: 'M06',
+        difficulty: 'medium',
+        topic: 'ยีนบนโครโมโซม X',
+        question: 'หญิงพาหะตาบอดสี (X^C X^c) แต่งงานกับชายตาปกติ (X^C Y) ข้อใดกล่าวถูกต้องเกี่ยวกับโอกาสเกิดโรคตาบอดสีในลูก',
+        sequence: 'แม่: XᶜXᶜ (พาหะ)  ×  พ่อ: XᶜY (ปกติ)',
+        options: [
+          'ลูกสาวทุกคนเป็นตาบอดสี',
+          'ลูกชายทุกคนเป็นตาบอดสี',
+          'ลูกชายมีโอกาสเป็นตาบอดสีร้อยละ 50 แต่ลูกสาวไม่มีใครเป็นโรค',
+          'ลูกทั้งชายและหญิงมีโอกาสเป็นตาบอดสีร้อยละ 50 เท่ากัน'
+        ],
+        answerIndex: 2,
+        explanation: 'ลูกสาวจะได้ Xᶜ จากพ่อเสมอ จึงมีจีโนไทป์ XᶜXᶜ หรือ XᶜXᶜ (ตาปกติทั้งหมด) ส่วนลูกชายได้ Y จากพ่อ และมีโอกาสได้ Xᶜ จากแม่ 50% จึงมีโอกาสเป็นตาบอดสีร้อยละ 50'
+      },
+      {
+        id: 'M07',
+        difficulty: 'medium',
+        topic: 'การทดสอบพันธุ์ (Testcross)',
+        question: 'หากต้องการทดสอบว่าสุนัขขนสีดำ (ลักษณะเด่น B) เป็นพันธุ์แท้ (BB) หรือพันธุ์ทาง (Bb) ควรนำไปผสมกับสุนัขที่มีจีโนไทป์ใด',
+        sequence: 'B_ (ขนดำ)   ×   ???',
+        options: [
+          'BB (ขนดำพันธุ์แท้)',
+          'Bb (ขนดำพันธุ์ทาง)',
+          'bb (ขนน้ำตาลลักษณะด้อย)',
+          'ผสมกับตัวใดก็ได้ในคอกเดียวกัน'
+        ],
+        answerIndex: 2,
+        explanation: 'การทำ Testcross คือการนำสิ่งมีชีวิตที่แสดงลักษณะเด่นแต่ไม่ทราบจีโนไทป์ ไปผสมกับตัวที่แสดงลักษณะด้อยพันธุ์แท้ (bb) เพื่อดูอัตราส่วนลักษณะที่ปรากฏในรุ่นลูก'
+      },
+      {
+        id: 'M08',
+        difficulty: 'medium',
+        topic: 'เอนไซม์ใน DNA Replication',
+        question: 'เอนไซม์ใดทำหน้าที่สลายพันธะไฮโดรเจนระหว่างคู่เบสเพื่อคลายเกลียวคู่ของสาย DNA ออกจากกันในจุดเริ่มต้นการจำลอง DNA',
+        sequence: null,
+        options: [
+          'DNA polymerase',
+          'Helicase',
+          'DNA ligase',
+          'RNA primase'
+        ],
+        answerIndex: 1,
+        explanation: 'เอนไซม์ Helicase ทำหน้าที่คลายเกลียวและแยกสายคู่ของ DNA ออกจากกัน ส่วน DNA polymerase สร้างสาย DNA ใหม่ และ DNA ligase เชื่อมต่อท่อน Okazaki fragments'
+      },
+      {
+        id: 'M09',
+        difficulty: 'medium',
+        topic: 'การกลายพันธุ์ (Mutation)',
+        question: 'กลุ่มอาการดาวน์ (Down syndrome) เกิดจากความผิดปกติทางพันธุกรรมในลักษณะใด',
+        sequence: 'คาริโอไทป์: 45 + XX  หรือ  45 + XY',
+        options: [
+          'การกลายพันธุ์ระดับยีน (Point mutation) บนโครโมโซมคู่ที่ 11',
+          'โครโมโซมคู่ที่ 21 เกินมา 1 แท่ง (Trisomy 21)',
+          'โครโมโซมเพศ X ขาดหายไป 1 แท่ง (44 + XO)',
+          'โครโมโซมเพศ X เกินมา 1 แท่ง (44 + XXY)'
+        ],
+        answerIndex: 1,
+        explanation: 'กลุ่มอาการดาวน์เกิดจากความผิดปกติของจำนวนออโตโซม (Aneuploidy) โดยมีโครโมโซมคู่ที่ 21 เกินมา 1 แท่ง รวมเป็น 47 แท่ง (Trisomy 21)'
+      },
+      {
+        id: 'M10',
+        difficulty: 'medium',
+        topic: 'tRNA และ Anticodon',
+        question: 'หากรหัสพันธุกรรม (Codon) บนสาย mRNA คือ 5\'-G-C-A-3\' แอนติโคดอน (Anticodon) บนโมเลกุล tRNA ที่เข้ามาจับคู่จะมีลำดับเบสตรงกับข้อใด',
+        sequence: 'mRNA Codon:  5\' - G - C - A - 3\'',
+        options: [
+          '3\' - C - G - U - 5\'',
+          '5\' - C - G - U - 3\'',
+          '3\' - C - G - T - 5\'',
+          '5\' - G - C - A - 3\''
+        ],
+        answerIndex: 0,
+        explanation: 'tRNA จับคู่กับ mRNA แบบเบสคู่สมและทิศทางสวนทางกัน (Antiparallel) โดย G คู่กับ C และ A คู่กับ U ดังนั้น 5\'-GCA-3\' จะจับคู่กับแอนติโคดอน 3\'-CGU-5\''
+      },
+
+      // -------------------- ระดับ: ยาก (HARD) 10 ข้อ --------------------
+      {
+        id: 'H01',
+        difficulty: 'hard',
+        topic: 'กฎของชาร์กาฟฟ์ (Chargaff\'s Rule)',
+        question: 'DNA สายคู่โมเลกุลหนึ่งมีจำนวนนิวคลีโอไทด์ทั้งหมด 2,000 โมเลกุล และพบว่ามีเบสอะดีนีน (A) อยู่ร้อยละ 22 อยากทราบว่า DNA โมเลกุลนี้มีเบสกวานีน (G) อยู่กี่โมเลกุล',
+        sequence: 'Total = 2,000 bp (4,000 nt)  |  A = 22%',
+        options: [
+          '440 โมเลกุล',
+          '560 โมเลกุล',
+          '780 โมเลกุล',
+          '1,120 โมเลกุล'
+        ],
+        answerIndex: 1,
+        explanation: 'ตามกฎชาร์กาฟฟ์ A = T ดังนั้น A + T = 22% + 22% = 44% เหลือ C + G = 100% - 44% = 56% แบ่งเป็น G เท่ากับ 56% ÷ 2 = 28% เมื่อคิดจาก 2,000 โมเลกุล จะได้ G = 0.28 × 2,000 = 560 โมเลกุล'
+      },
+      {
+        id: 'H02',
+        difficulty: 'hard',
+        topic: 'การผสมสองลักษณะ (Dihybrid Cross)',
+        question: 'กำหนดให้ A ควบคุมเมล็ดสีเหลืองเด่นต่อ a เมล็ดสีเขียว และ B ควบคุมเมล็ดกลมเด่นต่อ b เมล็ดขรุขระ เมื่อผสม AaBb × Aabb โอกาสได้ลูกเมล็ดสีเขียวกลม (aaB_) ตรงกับข้อใด',
+        sequence: 'AaBb   ×   Aabb   --->   ต้องการหาโอกาสเกิด  aaB_',
+        options: [
+          '1/8 (ร้อยละ 12.5)',
+          '3/8 (ร้อยละ 37.5)',
+          '1/4 (ร้อยละ 25)',
+          '9/16 (ร้อยละ 56.25)'
+        ],
+        answerIndex: 0,
+        explanation: 'แยกคิดทีละคู่ยีน: คู่ Aa × Aa ได้โอกาสเกิด aa = 1/4 และคู่ Bb × bb ได้โอกาสเกิด B_ (Bb) = 1/2 นำความน่าจะเป็นมาคูณกัน: 1/4 × 1/2 = 1/8 (หรือร้อยละ 12.5)'
+      },
+      {
+        id: 'H03',
+        difficulty: 'hard',
+        topic: 'การกลายพันธุ์แบบเฟรมชิฟต์ (Frameshift)',
+        question: 'ลำดับเบส mRNA ปกติคือ 5\'-AUG-UUU-GGC-UAA-3\' หากเกิดมิวเทชันทำให้เบส U ตัวแรกในโคดอนที่ 2 ขาดหายไป 1 ตัว ผลลัพธ์จะเป็นอย่างไร',
+        sequence: 'ปกติ: 5\'-AUG - UUU - GGC - UAA-3\'\nกลาย: 5\'-AUG - UUG - GCU - AA...-3\'',
+        options: [
+          'กรดอะมิโนเปลี่ยนไปเพียง 1 ตำแหน่งเท่านั้น (Missense)',
+          'ไม่เกิดการเปลี่ยนแปลงของกรดอะมิโน (Silent mutation)',
+          'กรอบการอ่านรหัสเลื่อนไปทั้งหมด (Frameshift) ทำให้ลำดับกรดอะมิโนตั้งแต่ตำแหน่งที่ 2 เปลี่ยนไปหมด',
+          'สายพอลิเพปไทด์หยุดสร้างทันทีตั้งแต่ตำแหน่งที่ 2 (Nonsense)'
+        ],
+        answerIndex: 2,
+        explanation: 'การขาดหายไปของเบส 1 ตัว (ไม่ใช่พหุคูณของ 3) ทำให้กรอบการอ่านโคดอน (Reading frame) เลื่อนไปทั้งหมด เรียกว่า Frameshift mutation ส่งผลให้ลำดับกรดอะมิโนตั้งแต่จุดเกิดเหตุเปลี่ยนไปทั้งหมด'
+      },
+      {
+        id: 'H04',
+        difficulty: 'hard',
+        topic: 'ยีนบนโครโมโซม X และหมู่เลือด',
+        question: 'ชายตาบอดสีหมู่เลือด O (X^c Y ii) แต่งงานกับหญิงตาปกติที่เป็นพาหะตาบอดสีและมีหมู่เลือด AB (X^C X^c I^A I^B) โอกาสที่จะได้ลูกชายตาปกติและมีหมู่เลือด A ตรงกับข้อใด',
+        sequence: 'พ่อ: XᶜY ii   ×   แม่: XᶜXᶜ IᴬIᴮ',
+        options: [
+          '1/2 (ร้อยละ 50)',
+          '1/4 (ร้อยละ 25)',
+          '1/8 (ร้อยละ 12.5)',
+          '1/16 (ร้อยละ 6.25)'
+        ],
+        answerIndex: 2,
+        explanation: 'แยกคิด 2 ลักษณะ: (1) โอกาสได้ลูกชายตาปกติ (XᶜY) จาก XᶜY × XᶜXᶜ เท่ากับ 1/4 (2) โอกาสได้หมู่เลือด A (Iᴬi) จาก ii × IᴬIᴮ เท่ากับ 1/2 นำมาคูณกัน: 1/4 × 1/2 = 1/8'
+      },
+      {
+        id: 'H05',
+        difficulty: 'hard',
+        topic: 'พันธุประวัติ (Pedigree Analysis)',
+        question: 'ในการวิเคราะห์แผนภาพพันธุประวัติ (Pedigree) พบว่าพ่อและแม่มีลักษณะปกติทั้งคู่ แต่มีลูกสาวแสดงอาการของโรคทางพันธุกรรม ลักษณะของโรคนี้ถ่ายทอดแบบใด',
+        sequence: 'พ่อ (ปกติ)  ×  แม่ (ปกติ)   --->   ลูกสาว (เป็นโรค)',
+        options: [
+          'ยีนเด่นบนออโตโซม (Autosomal dominant)',
+          'ยีนด้อยบนออโตโซม (Autosomal recessive)',
+          'ยีนเด่นบนโครโมโซม X (X-linked dominant)',
+          'ยีนด้อยบนโครโมโซม X (X-linked recessive)'
+        ],
+        answerIndex: 1,
+        explanation: 'พ่อแม่ปกติแต่มีลูกเป็นโรค แสดงว่าโรคเกิดจากแอลลีลด้อย (พ่อแม่เป็นพาหะ) และเนื่องจากลูกที่เป็นโรคเป็นเพศหญิง จึงเป็น X-linked recessive ไม่ได้ เพราะพ่อปกติ (XᶜY) จะส่ง Xᶜ ให้ลูกสาวเสมอ โรคนี้จึงเป็น Autosomal recessive'
+      },
+      {
+        id: 'H06',
+        difficulty: 'hard',
+        topic: 'การจำลอง DNA (Leading & Lagging Strand)',
+        question: 'เหตุใดการสังเคราะห์สาย DNA ใหม่บนสาย Lagging strand จึงต้องสร้างเป็นท่อนสั้นๆ (Okazaki fragments) แทนที่จะสร้างต่อเนื่องยาวเป็นสายเดียวเหมือน Leading strand',
+        sequence: null,
+        options: [
+          'เพราะเอนไซม์ Helicase คลายเกลียวได้ทีละช่วงสั้นๆ เท่านั้น',
+          'เพราะเอนไซม์ DNA polymerase สามารถต่อนิวคลีโอไทด์ได้เฉพาะในทิศทาง 5\'→3\' เท่านั้น',
+          'เพราะสาย Lagging strand ไม่มีเบส A และ T เป็นองค์ประกอบ',
+          'เพราะเอนไซม์ DNA ligase ทำงานได้เฉพาะในทิศทาง 3\'→5\''
+        ],
+        answerIndex: 1,
+        explanation: 'DNA polymerase สามารถเติมนิวคลีโอไทด์ใหม่ที่ปลาย 3\'-OH (สร้างสายทิศทาง 5\'→3\') ได้เพียงทิศทางเดียว เมื่อคลายเกลียว DNA ออก สายแม่แบบที่มีทิศ 5\'→3\' จึงต้องสร้างย้อนทิศทางเป็นท่อนสั้นๆ เรียกว่า Okazaki fragments'
+      },
+      {
+        id: 'H07',
+        difficulty: 'hard',
+        topic: 'การแปรผันต่อเนื่อง (Polygenic Inheritance)',
+        question: 'ลักษณะความสูงของพืชชนิดหนึ่งควบคุมด้วยยีน 2 คู่ (AaBb) แบบพอลียีน โดยแอลลีลเด่นแต่ละตัวเพิ่มความสูงได้เท่ากัน หากต้น aabb สูง 20 ซม. และต้น AABB สูง 40 ซม. ต้น AaBb จะสูงเท่าใด',
+        sequence: 'aabb = 20 cm  |  AABB = 40 cm  |  AaBb = ? cm',
+        options: [
+          '25 เซนติเมตร',
+          '30 เซนติเมตร',
+          '35 เซนติเมตร',
+          '40 เซนติเมตร'
+        ],
+        answerIndex: 1,
+        explanation: 'ผลต่างระหว่าง AABB (เด่น 4 ตัว) กับ aabb (เด่น 0 ตัว) คือ 40 - 20 = 20 ซม. ดังนั้นแอลลีลเด่น 1 ตัวเพิ่มความสูงได้ 20 ÷ 4 = 5 ซม. จีโนไทป์ AaBb มีแอลลีลเด่น 2 ตัว จึงสูง 20 + (2 × 5) = 30 ซม.'
+      },
+      {
+        id: 'H08',
+        difficulty: 'hard',
+        topic: 'การตัดต่ออินทรอน (RNA Splicing)',
+        question: 'ในเซลล์ยูคาริโอต pre-mRNA ที่เพิ่งถอดรหัสเสร็จจะต้องผ่านกระบวนการ RNA processing ก่อนออกจากนิวเคลียส ขั้นตอนใดเป็นการตัดส่วนที่ไม่กำหนดรหัสกรดอะมิโนออก',
+        sequence: 'pre-mRNA  --->  Mature mRNA',
+        options: [
+          'การเติม 5\' cap ที่ปลาย 5\'',
+          'การเติม Poly-A tail ที่ปลาย 3\'',
+          'การตัด Intron ออกและเชื่อมต่อ Exon เข้าด้วยกัน (RNA splicing)',
+          'การเชื่อมกรดอะมิโนเข้ากับ tRNA'
+        ],
+        answerIndex: 2,
+        explanation: 'ในยูคาริโอต pre-mRNA ประกอบด้วยส่วน Intron (ไม่แปลรหัส) และ Exon (ส่วนที่แปลรหัส) กระบวนการ RNA splicing จะตัด Intron ออกและเชื่อม Exon เข้าด้วยกันเป็น Mature mRNA'
+      },
+      {
+        id: 'H09',
+        difficulty: 'hard',
+        topic: 'ความน่าจะเป็นทางพันธุกรรม',
+        question: 'สามีภรรยาคู่หนึ่งต่างเป็นพาหะของโรคธาลัสซีเมีย (Tt × Tt) หากทั้งคู่ต้องการมีบุตร 2 คน โอกาสที่บุตรทั้ง 2 คนจะไม่เป็นโรคธาลัสซีเมียเลยตรงกับข้อใด',
+        sequence: 'พ่อ: Tt   ×   แม่: Tt   (ต้องการบุตร 2 คนปกติทั้งหมด)',
+        options: [
+          '3/4',
+          '9/16',
+          '1/16',
+          '6/16'
+        ],
+        answerIndex: 1,
+        explanation: 'จาก Tt × Tt โอกาสที่ลูก 1 คนจะปกติ (TT หรือ Tt) เท่ากับ 3/4 เนื่องจากการมีบุตรแต่ละคนเป็นเหตุการณ์อิสระ โอกาสที่บุตร 2 คนจะปกติทั้งคู่คือ 3/4 × 3/4 = 9/16'
+      },
+      {
+        id: 'H10',
+        difficulty: 'hard',
+        topic: 'การทดลองของกริฟฟิทและเอเวอรี',
+        question: 'ในการทดลองของเอเวอรี (Avery) และคณะ เมื่อนำสารสกัดจากแบคทีเรียสายพันธุ์ S ที่ทำให้ตายด้วยความร้อน มาเติมเอนไซม์ชนิดใดแล้วนำไปผสมกับสายพันธุ์ R จึงจะไม่เกิดการแปลงพันธุ์ (Transformation) เป็นสายพันธุ์ S ที่มีชีวิต',
+        sequence: 'สารสกัดสายพันธุ์ S (ตาย) + เอนไซม์ X + สายพันธุ์ R (มีชีวิต)',
+        options: [
+          'โปรตีเอส (Protease)',
+          'อาร์เอ็นเอส (RNase)',
+          'ดีเอ็นเอส (DNase)',
+          'ไลเปส (Lipase)'
+        ],
+        answerIndex: 2,
+        explanation: 'เมื่อเติมเอนไซม์ DNase จะทำลายโมเลกุล DNA ในสารสกัดสายพันธุ์ S จนหมด ทำให้ไม่เกิดการถ่ายทอดลักษณะความรุนแรงไปยังสายพันธุ์ R พิสูจน์ได้ว่า DNA คือสารพันธุกรรม'
+      }
+    ];
+
+    // สร้างข้อสอบเพิ่มเติมอัตโนมัติ (อย่างละ 40 ข้อต่อระดับ = 120 ข้อ) รวมเป็น 150 ข้อในคลัง
+    function buildExtendedQuestionBank() {
+      const generated = [];
+
+      // 1) สร้างข้อสอบระดับง่ายเพิ่มอีก 40 ข้อ (E11 - E50)
+      const dnaSeqPairs = [
+        { template: "5'-A-A-T-G-C-T-3'", comp: "3'-T-T-A-C-G-A-5'", wrong1: "5'-T-T-A-C-G-A-3'", wrong2: "3'-U-U-A-C-G-A-5'", wrong3: "3'-T-T-G-C-A-A-5'" },
+        { template: "5'-G-C-A-T-A-G-3'", comp: "3'-C-G-T-A-T-C-5'", wrong1: "5'-C-G-T-A-T-C-3'", wrong2: "3'-C-G-U-A-U-C-5'", wrong3: "3'-G-C-A-T-A-G-5'" },
+        { template: "5'-C-T-A-G-G-C-3'", comp: "3'-G-A-T-C-C-G-5'", wrong1: "5'-G-A-T-C-C-G-3'", wrong2: "3'-G-A-U-C-C-G-5'", wrong3: "3'-C-T-A-G-G-C-5'" },
+        { template: "5'-T-G-C-A-T-A-3'", comp: "3'-A-C-G-T-A-T-5'", wrong1: "5'-A-C-G-T-A-T-3'", wrong2: "3'-A-C-G-U-A-U-5'", wrong3: "3'-T-G-C-A-T-A-5'" },
+        { template: "5'-G-A-T-C-A-C-3'", comp: "3'-C-T-A-G-T-G-5'", wrong1: "5'-C-T-A-G-T-G-3'", wrong2: "3'-C-U-A-G-U-G-5'", wrong3: "3'-G-A-T-C-A-C-5'" },
+        { template: "5'-C-A-G-T-T-A-3'", comp: "3'-G-T-C-A-A-T-5'", wrong1: "5'-G-T-C-A-A-T-3'", wrong2: "3'-G-U-C-A-A-U-5'", wrong3: "3'-C-A-G-T-T-A-5'" },
+        { template: "5'-A-C-G-T-C-A-3'", comp: "3'-T-G-C-A-G-T-5'", wrong1: "5'-T-G-C-A-G-T-3'", wrong2: "3'-U-G-C-A-G-U-5'", wrong3: "3'-A-C-G-T-C-A-5'" },
+        { template: "5'-T-C-G-A-C-G-3'", comp: "3'-A-G-C-T-G-C-5'", wrong1: "5'-A-G-C-T-G-C-3'", wrong2: "3'-A-G-C-U-G-C-5'", wrong3: "3'-T-C-G-A-C-G-5'" },
+        { template: "5'-G-G-A-T-C-T-3'", comp: "3'-C-C-T-A-G-A-5'", wrong1: "5'-C-C-T-A-G-A-3'", wrong2: "3'-C-C-U-A-G-A-5'", wrong3: "3'-G-G-A-T-C-T-5'" },
+        { template: "5'-A-G-C-T-A-G-3'", comp: "3'-T-C-G-A-T-C-5'", wrong1: "5'-T-C-G-A-T-C-3'", wrong2: "3'-U-C-G-A-U-C-5'", wrong3: "3'-A-G-C-T-A-G-5'" }
+      ];
+      dnaSeqPairs.forEach((item, idx) => {
+        generated.push({
+          id: `E${11 + idx}`,
+          difficulty: 'easy',
+          topic: 'คู่เบสใน DNA',
+          question: `สาย DNA คู่สม (Complementary strand) ของสาย DNA ต้นแบบ ${item.template} คือข้อใด`,
+          sequence: `DNA ต้นแบบ:  ${item.template}`,
+          options: [item.wrong1, item.comp, item.wrong2, item.wrong3],
+          answerIndex: 1,
+          explanation: `สายคู่ของ DNA มีทิศทางสวนทางกัน (5'→3' คู่กับ 3'→5') และจับคู่เบส A กับ T, C กับ G จึงได้สายคู่สมคือ ${item.comp}`
+        });
+      });
+
+      const mendelTraits = [
+        { trait: 'เมล็ดสีเหลือง (Y) เด่นต่อเมล็ดสีเขียว (y)', domG: 'YY', recG: 'yy', hetG: 'Yy', domP: 'เมล็ดสีเหลือง', recP: 'เมล็ดสีเขียว' },
+        { trait: 'ฝักสีเขียว (G) เด่นต่อฝักสีเหลือง (g)', domG: 'GG', recG: 'gg', hetG: 'Gg', domP: 'ฝักสีเขียว', recP: 'ฝักสีเหลือง' },
+        { trait: 'ดอกสีม่วง (P) เด่นต่อดอกสีขาว (p)', domG: 'PP', recG: 'pp', hetG: 'Pp', domP: 'ดอกสีม่วง', recP: 'ดอกสีขาว' },
+        { trait: 'ลำต้นสูง (T) เด่นต่อลำต้นเตี้ย (t)', domG: 'TT', recG: 'tt', hetG: 'Tt', domP: 'ลำต้นสูง', recP: 'ลำต้นเตี้ย' },
+        { trait: 'เมล็ดกลม (R) เด่นต่อเมล็ดขรุขระ (r)', domG: 'RR', recG: 'rr', hetG: 'Rr', domP: 'เมล็ดกลม', recP: 'เมล็ดขรุขระ' },
+        { trait: 'ฝักอวบ (I) เด่นต่อฝักแฟบ (i)', domG: 'II', recG: 'ii', hetG: 'Ii', domP: 'ฝักอวบ', recP: 'ฝักแฟบ' },
+        { trait: 'ดอกออกตามกิ่ง (A) เด่นต่อดอกออกที่ยอด (a)', domG: 'AA', recG: 'aa', hetG: 'Aa', domP: 'ดอกออกตามกิ่ง', recP: 'ดอกออกที่ยอด' },
+        { trait: 'ขนสีดำ (B) เด่นต่อขนสีน้ำตาล (b)', domG: 'BB', recG: 'bb', hetG: 'Bb', domP: 'ขนสีดำ', recP: 'ขนสีน้ำตาล' },
+        { trait: 'ใบเรียบ (S) เด่นต่อใบหยัก (s)', domG: 'SS', recG: 'ss', hetG: 'Ss', domP: 'ใบเรียบ', recP: 'ใบหยัก' },
+        { trait: 'ผลทรงกลม (D) เด่นต่อผลทรงรี (d)', domG: 'DD', recG: 'dd', hetG: 'Dd', domP: 'ผลทรงกลม', recP: 'ผลทรงรี' }
+      ];
+      mendelTraits.forEach((t, idx) => {
+        generated.push({
+          id: `E${21 + idx}`,
+          difficulty: 'easy',
+          topic: 'กฎการถ่ายทอดของเมนเดล',
+          question: `กำหนดให้ ${t.trait} เมื่อผสมพันธุ์แท้ ${t.domG} กับ ${t.recG} รุ่นลูก F1 จะมีจีโนไทป์และฟีโนไทป์อย่างไร`,
+          sequence: `P :  ${t.domG}  ×  ${t.recG}`,
+          options: [
+            `จีโนไทป์ ${t.hetG} แสดงฟีโนไทป์${t.domP}ทั้งหมด`,
+            `จีโนไทป์ ${t.domG} แสดงฟีโนไทป์${t.domP}ทั้งหมด`,
+            `จีโนไทป์ ${t.hetG} แสดงฟีโนไทป์${t.recP}ทั้งหมด`,
+            `อัตราส่วนฟีโนไทป์ ${t.domP} : ${t.recP} = 3 : 1`
+          ],
+          answerIndex: 0,
+          explanation: `พ่อแม่พันธุ์แท้ ${t.domG} × ${t.recG} สร้างเซลล์สืบพันธุ์ได้อย่างละ 1 แบบ เมื่อปฏิสนธิจะได้รุ่น F1 เป็น ${t.hetG} ทั้งหมด และแอลลีลเด่นข่มแอลลีลด้อยสมบูรณ์จึงแสดงฟีโนไทป์${t.domP} 100%`
+        });
+      });
+
+      const bioConceptsEasy = [
+        { q: 'น้ำตาลเพนโทสที่เป็นองค์ประกอบในโมเลกุลของ DNA คือน้ำตาลชนิดใด', opts: ['น้ำตาลไรโบส (Ribose)', 'น้ำตาลดีออกซีไรโบส (Deoxyribose)', 'น้ำตาลกลูโคส (Glucose)', 'น้ำตาลฟรักโทส (Fructose)'], ans: 1, exp: 'DNA ย่อมาจาก Deoxyribonucleic acid มีน้ำตาลดีออกซีไรโบส (ขาดออกซิเจนที่คาร์บอนตำแหน่งที่ 2) เป็นองค์ประกอบ' },
+        { q: 'น้ำตาลเพนโทสที่เป็นองค์ประกอบในโมเลกุลของ RNA คือน้ำตาลชนิดใด', opts: ['น้ำตาลดีออกซีไรโบส (Deoxyribose)', 'น้ำตาลไรโบส (Ribose)', 'น้ำตาลกาแล็กโทส (Galactose)', 'น้ำตาลซูโครส (Sucrose)'], ans: 1, exp: 'RNA ย่อมาจาก Ribonucleic acid มีน้ำตาลไรโบส (มีหมู่ -OH ที่คาร์บอนตำแหน่งที่ 2) เป็นองค์ประกอบ' },
+        { q: 'นักวิทยาศาสตร์คู่ใดเป็นผู้เสนอแบบจำลองโครงสร้างเกลียวคู่ของ DNA (Double Helix) ในปี ค.ศ. 1953', opts: ['เกรเกอร์ เมนเดล และ ชาร์ลส์ ดาร์วิน', 'เจมส์ วัตสัน และ ฟรานซิส คริก', 'เฟรเดอริก กริฟฟิท และ ออสวอลด์ เอเวอรี', 'โทมัส ฮันต์ มอร์แกน และ บาร์บารา แมคคลินทอค'], ans: 1, exp: 'เจมส์ วัตสัน (James Watson) และ ฟรานซิส คริก (Francis Crick) เสนอแบบจำลองเกลียวคู่ของ DNA โดยอาศัยภาพถ่ายการเลี้ยวเบนรังสีเอกซ์ของโรซาลินด์ แฟรงคลิน' },
+        { q: 'รหัสพันธุกรรม 1 โคดอน (Codon) บนสาย mRNA ประกอบด้วยลำดับเบสจำนวนกี่ตัว', opts: ['1 เบส', '2 เบส', '3 เบส', '4 เบส'], ans: 2, exp: 'รหัสพันธุกรรมเป็นรหัสชุดละ 3 เบส (Triplet code) เรียกว่า 1 โคดอน ซึ่งใช้กำหนดกรดอะมิโน 1 โมเลกุลหรือเป็นรหัสหยุด' },
+        { q: 'ออร์แกเนลล์ใดทำหน้าที่เป็นแหล่งสังเคราะห์โปรตีนในขั้นตอนการแปลรหัส (Translation)', opts: ['ไรโบโซม (Ribosome)', 'ไมโทคอนเดรีย (Mitochondria)', 'กอลจิบอดี (Golgi apparatus)', 'ไลโซโซม (Lysosome)'], ans: 0, exp: 'ไรโบโซม (Ribosome) ทำหน้าที่จับกับสาย mRNA และ tRNA เพื่อเชื่อมกรดอะมิโนต่อกันเป็นสายพอลิเพปไทด์' },
+        { q: 'เซลล์สืบพันธุ์ปกติของมนุษย์ (อสุจิหรือเซลล์ไข่) มีจำนวนโครโมโซมทั้งหมดกี่แท่ง', opts: ['46 แท่ง', '44 แท่ง', '23 แท่ง', '22 แท่ง'], ans: 2, exp: 'เซลล์สืบพันธุ์ผ่านการแบ่งเซลล์แบบไมโอซิส ทำให้มีจำนวนโครโมโซมลดลงครึ่งหนึ่งจาก 46 แท่ง เหลือ 23 แท่ง (n = 23)' },
+        { q: 'ลักษณะหมู่เลือด ABO ในมนุษย์ควบคุมด้วยยีน 1 ตำแหน่งที่มีแอลลีลมากกว่า 2 แบบ (Iᴬ, Iᴮ, i) เรียกรูปแบบนี้ว่าอะไร', opts: ['พอลียีน (Polygenic trait)', 'มัลติเปิลแอลลีล (Multiple alleles)', 'ยีนบนโครโมโซม Y (Holandric gene)', 'การข่มไม่สมบูรณ์ (Incomplete dominance)'], ans: 1, exp: 'การที่ยีน 1 ตำแหน่งมีรูปแบบแอลลีลในประชากรมากกว่า 2 รูปแบบ เรียกว่า มัลติเปิลแอลลีล (Multiple alleles)' },
+        { q: 'คู่เบส A และ T ในโมเลกุลของ DNA ยึดเหนี่ยวกันด้วยพันธะไฮโดรเจนจำนวนกี่พันธะ', opts: ['1 พันธะ', '2 พันธะ', '3 พันธะ', '4 พันธะ'], ans: 1, exp: 'เบส A (Adenine) และ T (Thymine) จับคู่กันด้วยพันธะไฮโดรเจน 2 พันธะ' },
+        { q: 'ข้อใดเป็นรหัสหยุด (Stop Codon) บนสาย mRNA ทั้งหมด', opts: ['AUG, UAA, UAG', 'UAA, UAG, UGA', 'AUG, UGG, UGA', 'UUU, UUC, UUA'], ans: 1, exp: 'รหัสหยุด (Stop Codon) มี 3 รหัสคือ UAA, UAG และ UGA ซึ่งไม่มี tRNA เข้ามาจับและทำให้การแปลรหัสสิ้นสุดลง' },
+        { q: 'โรคทางพันธุกรรมใดต่อไปนี้ถ่ายทอดผ่านยีนด้อยบนโครโมโซม X (X-linked recessive)', opts: ['กลุ่มอาการดาวน์', 'โรคตาบอดสีและโรคฮีโมฟีเลีย', 'กลุ่มอาการเทอร์เนอร์', 'หมู่เลือดระบบ ABO'], ans: 1, exp: 'โรคตาบอดสี (Color blindness) และโรคฮีโมฟีเลีย (Hemophilia) ควบคุมด้วยยีนด้อยบนโครโมโซม X จึงพบในเพศชายได้บ่อยกว่าเพศหญิง' }
+      ];
+      bioConceptsEasy.forEach((b, idx) => {
+        generated.push({
+          id: `E${31 + idx}`,
+          difficulty: 'easy',
+          topic: 'พื้นฐานพันธุศาสตร์ ม.4',
+          question: b.q,
+          sequence: null,
+          options: b.opts,
+          answerIndex: b.ans,
+          explanation: b.exp
+        });
+      });
+
+      const gameteCases = [
+        { geno: 'AaBB', count: '2 แบบ (AB, aB)', w1: '1 แบบ (AaBB)', w2: '4 แบบ (AB, Ab, aB, ab)', w3: '3 แบบ (AA, BB, ab)', exp: 'คำนวณจากสูตร 2ⁿ โดย n = จำนวนคู่ยีนเฮเทอโรไซกัส ใน AaBB มีคู่ที่เป็นเฮเทอโรไซกัส 1 คู่ (Aa) จึงสร้างได้ 2¹ = 2 แบบ คือ AB และ aB' },
+        { geno: 'AaBb', count: '4 แบบ (AB, Ab, aB, ab)', w1: '2 แบบ (AB, ab)', w2: '1 แบบ (AaBb)', w3: '8 แบบ', exp: 'ใน AaBb มีคู่ยีนเฮเทอโรไซกัส 2 คู่ (n = 2) จึงสร้างเซลล์สืบพันธุ์ได้ 2² = 4 แบบในอัตราส่วนเท่ากัน' },
+        { geno: 'AABB', count: '1 แบบ (AB)', w1: '2 แบบ (AA, BB)', w2: '4 แบบ (AB, Ab, aB, ab)', w3: '2 แบบ (AB, ab)', exp: 'ใน AABB เป็นฮอมอไซกัสทุกคู่ (n = 0) จึงสร้างเซลล์สืบพันธุ์ได้เพียง 2⁰ = 1 แบบ คือ AB เท่านั้น' },
+        { geno: 'AaBbCc', count: '8 แบบ', w1: '6 แบบ', w2: '4 แบบ', w3: '3 แบบ', exp: 'ใน AaBbCc มีคู่ยีนเฮเทอโรไซกัส 3 คู่ (n = 3) จึงสร้างเซลล์สืบพันธุ์ได้ 2³ = 8 แบบ' },
+        { geno: 'aaBbCC', count: '2 แบบ (aBC, abC)', w1: '4 แบบ', w2: '6 แบบ', w3: '1 แบบ (abc)', exp: 'ใน aaBbCC มีคู่ยีนเฮเทอโรไซกัสเพียง 1 คู่คือ Bb (n = 1) จึงสร้างได้ 2¹ = 2 แบบ คือ aBC และ abC' },
+        { geno: 'TT', count: '1 แบบ (T)', w1: '2 แบบ (T, T)', w2: '2 แบบ (T, t)', w3: '0 แบบ', exp: 'จีโนไทป์ TT เป็นพันธุ์แท้ จึงสร้างเซลล์สืบพันธุ์ได้เพียง 1 ชนิดคือ T' },
+        { geno: 'Tt', count: '2 แบบ (T, t)', w1: '1 แบบ (Tt)', w2: '4 แบบ', w3: '3 แบบ', exp: 'ตามกฎการแยกของเมนเดล จีโนไทป์ Tt จะแยกแอลลีลออกจากกันได้เซลล์สืบพันธุ์ 2 แบบคือ T และ t อย่างละครึ่ง' },
+        { geno: 'IᴬIᴮ', count: '2 แบบ (Iᴬ, Iᴮ)', w1: '1 แบบ (IᴬIᴮ)', w2: '3 แบบ (Iᴬ, Iᴮ, i)', w3: '4 แบบ', exp: 'บุคคลหมู่เลือด AB มีจีโนไทป์ IᴬIᴮ สามารถสร้างเซลล์สืบพันธุ์ได้ 2 ชนิดคือ Iᴬ และ Iᴮ' },
+        { geno: 'XᶜY', count: '2 แบบ (Xᶜ, Y)', w1: '1 แบบ (XᶜY)', w2: '4 แบบ', w3: '1 แบบ (Xᶜ)', exp: 'เพศชาย XᶜY สร้างอสุจิได้ 2 ชนิดคือ อสุจิที่มีโครโมโซม Xᶜ และอสุจิที่มีโครโมโซม Y อย่างละครึ่ง' },
+        { geno: 'XᶜXᶜ', count: '2 แบบ (Xᶜ, Xᶜ)', w1: '1 แบบ (Xᶜ)', w2: '4 แบบ', w3: '2 แบบ (Xᶜ, Y)', exp: 'หญิงพาหะ XᶜXᶜ สร้างเซลล์ไข่ได้ 2 ชนิดคือ เซลล์ไข่ที่มี Xᶜ และเซลล์ไข่ที่มี Xᶜ' }
+      ];
+      gameteCases.forEach((g, idx) => {
+        generated.push({
+          id: `E${41 + idx}`,
+          difficulty: 'easy',
+          topic: 'การสร้างเซลล์สืบพันธุ์',
+          question: `สิ่งมีชีวิตที่มีจีโนไทป์ ${g.geno} สามารถสร้างเซลล์สืบพันธุ์ที่แตกต่างกันได้ทั้งหมดกี่แบบ`,
+          sequence: `จีโนไทป์:  ${g.geno}`,
+          options: [g.count, g.w1, g.w2, g.w3],
+          answerIndex: 0,
+          explanation: g.exp
+        });
+      });
+
+      // 2) สร้างข้อสอบระดับปานกลางเพิ่มอีก 40 ข้อ (M11 - M50)
+      const transcriptionPairs = [
+        { dna: "3'-T-A-C-A-A-A-C-G-T-5'", mrna: "5'-A-U-G-U-U-U-G-C-A-3'", w1: "3'-A-U-G-U-U-U-G-C-A-5'", w2: "5'-A-T-G-T-T-T-G-C-A-3'", w3: "5'-U-A-C-A-A-A-C-G-U-3'" },
+        { dna: "3'-T-A-C-G-C-C-A-T-T-5'", mrna: "5'-A-U-G-C-G-G-U-A-A-3'", w1: "3'-A-U-G-C-G-G-U-A-A-5'", w2: "5'-A-T-G-C-G-G-T-A-A-3'", w3: "5'-U-A-C-G-C-C-A-U-U-3'" },
+        { dna: "3'-T-A-C-T-G-A-G-G-C-5'", mrna: "5'-A-U-G-A-C-U-C-C-G-3'", w1: "3'-A-U-G-A-C-U-C-C-G-5'", w2: "5'-A-T-G-A-C-T-C-C-G-3'", w3: "5'-U-A-C-U-G-A-G-G-C-3'" },
+        { dna: "3'-T-A-C-C-A-G-T-A-G-5'", mrna: "5'-A-U-G-G-U-C-A-U-C-3'", w1: "3'-A-U-G-G-U-C-A-U-C-5'", w2: "5'-A-T-G-G-T-C-A-T-C-3'", w3: "5'-U-A-C-C-A-G-U-A-G-3'" },
+        { dna: "3'-T-A-C-G-A-T-C-T-A-5'", mrna: "5'-A-U-G-C-U-A-G-A-U-3'", w1: "3'-A-U-G-C-U-A-G-A-U-5'", w2: "5'-A-T-G-C-T-A-G-A-T-3'", w3: "5'-U-A-C-G-A-U-C-U-A-3'" },
+        { dna: "3'-T-A-C-T-C-A-G-A-C-5'", mrna: "5'-A-U-G-A-G-U-C-U-G-3'", w1: "3'-A-U-G-A-G-U-C-U-G-5'", w2: "5'-A-T-G-A-G-T-C-T-G-3'", w3: "5'-U-A-C-U-C-A-G-A-C-3'" },
+        { dna: "3'-T-A-C-C-T-G-A-C-T-5'", mrna: "5'-A-U-G-G-A-C-U-G-A-3'", w1: "3'-A-U-G-G-A-C-U-G-A-5'", w2: "5'-A-T-G-G-A-C-T-G-A-3'", w3: "5'-U-A-C-C-U-G-A-C-U-3'" },
+        { dna: "3'-T-A-C-A-G-C-T-G-C-5'", mrna: "5'-A-U-G-U-C-G-A-C-G-3'", w1: "3'-A-U-G-U-C-G-A-C-G-5'", w2: "5'-A-T-G-T-C-G-A-C-G-3'", w3: "5'-U-A-C-A-G-C-U-G-C-3'" },
+        { dna: "3'-T-A-C-G-T-A-C-G-A-5'", mrna: "5'-A-U-G-C-A-U-G-C-U-3'", w1: "3'-A-U-G-C-A-U-G-C-U-5'", w2: "5'-A-T-G-C-A-T-G-C-T-3'", w3: "5'-U-A-C-G-U-A-C-G-A-3'" },
+        { dna: "3'-T-A-C-T-T-G-C-A-T-5'", mrna: "5'-A-U-G-A-A-C-G-U-A-3'", w1: "3'-A-U-G-A-A-C-G-U-A-5'", w2: "5'-A-T-G-A-A-C-G-T-A-3'", w3: "5'-U-A-C-U-U-G-C-A-U-3'" }
+      ];
+      transcriptionPairs.forEach((tp, idx) => {
+        generated.push({
+          id: `M${11 + idx}`,
+          difficulty: 'medium',
+          topic: 'การถอดรหัส (Transcription)',
+          question: `หากสาย DNA แม่แบบมีลำดับเบส ${tp.dna} สาย mRNA ที่สังเคราะห์ได้จะตรงกับข้อใด`,
+          sequence: `DNA แม่แบบ:  ${tp.dna}`,
+          options: [tp.mrna, tp.w1, tp.w2, tp.w3],
+          answerIndex: 0,
+          explanation: `การถอดรหัสอ่านแม่แบบ 3'→5' เพื่อสร้าง mRNA ทิศทาง 5'→3' โดยเปลี่ยน A→U, T→A, C→G, G→C ได้ผลลัพธ์คือ ${tp.mrna}`
+        });
+      });
+
+      const aboCrosses = [
+        { p: 'IᴬIᴬ × IᴮIᴮ', q: 'พ่อหมู่เลือด A พันธุ์แท้ (IᴬIᴬ) แต่งงานกับแม่หมู่เลือด B พันธุ์แท้ (IᴮIᴮ) ลูกทุกคนจะมีหมู่เลือดใด', ans: 'หมู่เลือด AB ทั้งหมด 100%', w1: 'หมู่เลือด A 50% และ B 50%', w2: 'หมู่เลือด O ทั้งหมด 100%', w3: 'หมู่เลือด A, B, AB และ O อย่างละ 25%', exp: 'จาก IᴬIᴬ × IᴮIᴮ ลูกทุกคนจะได้จีโนไทป์ IᴬIᴮ ซึ่งแสดงฟีโนไทป์เป็นหมู่เลือด AB ทั้งหมด 100% (Codominance)' },
+        { p: 'Iᴬi × ii', q: 'พ่อหมู่เลือด A พันทาง (Iᴬi) แต่งงานกับแม่หมู่เลือด O (ii) โอกาสที่ลูกจะมีหมู่เลือด O เท่ากับเท่าใด', ans: 'ร้อยละ 50 (1 ใน 2)', w1: 'ร้อยละ 25 (1 ใน 4)', w2: 'ร้อยละ 0 (ไม่มีโอกาส)', w3: 'ร้อยละ 100', exp: 'จาก Iᴬi × ii ลูกมีโอกาสได้จีโนไทป์ Iᴬi (หมู่ A) 50% และ ii (หมู่ O) 50%' },
+        { p: 'IᴬIᴮ × ii', q: 'พ่อหมู่เลือด AB (IᴬIᴮ) แต่งงานกับแม่หมู่เลือด O (ii) ลูกที่เกิดมาสามารถมีหมู่เลือดใดได้บ้าง', ans: 'หมู่เลือด A หรือ B เท่านั้น (อย่างละ 50%)', w1: 'หมู่เลือด AB หรือ O เท่านั้น', w2: 'มีโอกาสเป็นได้ทั้ง 4 หมู่เลือด', w3: 'หมู่เลือด O ทั้งหมด', exp: 'จาก IᴬIᴮ × ii ลูกจะได้จีโนไทป์ Iᴬi (หมู่ A) หรือ Iᴮi (หมู่ B) เท่านั้น ไม่สามารถมีหมู่เลือด AB หรือ O ได้' },
+        { p: 'IᴬIᴮ × IᴬIᴮ', q: 'พ่อและแม่ต่างมีหมู่เลือด AB (IᴬIᴮ × IᴬIᴮ) โอกาสที่ลูกจะมีหมู่เลือด AB ตรงกับข้อใด', ans: 'ร้อยละ 50', w1: 'ร้อยละ 25', w2: 'ร้อยละ 75', w3: 'ร้อยละ 100', exp: 'จาก IᴬIᴮ × IᴬIᴮ ลูกมีอัตราส่วนจีโนไทป์ 1 IᴬIᴬ (หมู่ A) : 2 IᴬIᴮ (หมู่ AB) : 1 IᴮIᴮ (หมู่ B) ดังนั้นหมู่ AB เท่ากับ 2/4 หรือร้อยละ 50' },
+        { p: 'Iᴮi × Iᴮi', q: 'พ่อและแม่ต่างมีหมู่เลือด B พันทาง (Iᴮi × Iᴮi) โอกาสที่จะได้ลูกหมู่เลือด B ตรงกับข้อใด', ans: 'ร้อยละ 75 (3 ใน 4)', w1: 'ร้อยละ 50 (1 ใน 2)', w2: 'ร้อยละ 25 (1 ใน 4)', w3: 'ร้อยละ 100', exp: 'จาก Iᴮi × Iᴮi ลูกมีจีโนไทป์ 1 IᴮIᴮ : 2 Iᴮi : 1 ii ซึ่ง IᴮIᴮ และ Iᴮi แสดงหมู่เลือด B รวมเป็น 3/4 หรือร้อยละ 75' },
+        { p: 'Iᴬi × IᴬIᴮ', q: 'พ่อมีหมู่เลือด A พันทาง (Iᴬi) และแม่มีหมู่เลือด AB (IᴬIᴮ) โอกาสได้ลูกหมู่เลือด B ตรงกับข้อใด', ans: 'ร้อยละ 25 (1 ใน 4)', w1: 'ร้อยละ 50 (1 ใน 2)', w2: 'ร้อยละ 0', w3: 'ร้อยละ 75', exp: 'จาก Iᴬi × IᴬIᴮ ลูกที่ได้มี IᴬIᴬ (A), IᴬIᴮ (AB), Iᴬi (A) และ Iᴮi (B) ดังนั้นหมู่เลือด B (Iᴮi) มีโอกาสเกิด 1/4 หรือร้อยละ 25' },
+        { p: 'Iᴮi × IᴬIᴮ', q: 'พ่อมีหมู่เลือด B พันทาง (Iᴮi) และแม่มีหมู่เลือด AB (IᴬIᴮ) โอกาสได้ลูกหมู่เลือด A ตรงกับข้อใด', ans: 'ร้อยละ 25 (1 ใน 4)', w1: 'ร้อยละ 50 (1 ใน 2)', w2: 'ร้อยละ 0', w3: 'ร้อยละ 75', exp: 'จาก Iᴮi × IᴬIᴮ ลูกมีจีโนไทป์ IᴬIᴮ (AB), IᴮIᴮ (B), Iᴬi (A) และ Iᴮi (B) มีเพียง Iᴬi ที่เป็นหมู่ A คิดเป็น 1/4 หรือร้อยละ 25' },
+        { p: 'Iᴬi × Iᴬi', q: 'พ่อและแม่มีหมู่เลือด A พันทางทั้งคู่ (Iᴬi × Iᴬi) โอกาสได้ลูกหมู่เลือด O ตรงกับข้อใด', ans: 'ร้อยละ 25 (1 ใน 4)', w1: 'ร้อยละ 50', w2: 'ร้อยละ 0', w3: 'ร้อยละ 75', exp: 'จาก Iᴬi × Iᴬi ลูกมีโอกาสได้จีโนไทป์ ii (หมู่ O) เท่ากับ 1/4 หรือร้อยละ 25' },
+        { p: 'IᴮIᴮ × ii', q: 'พ่อหมู่เลือด B พันธุ์แท้ (IᴮIᴮ) แต่งงานกับแม่หมู่เลือด O (ii) ลูกทุกคนจะมีหมู่เลือดใด', ans: 'หมู่เลือด B พันทาง (Iᴮi) ทั้งหมด 100%', w1: 'หมู่เลือด O ทั้งหมด 100%', w2: 'หมู่เลือด B 50% และ O 50%', w3: 'หมู่เลือด AB ทั้งหมด', exp: 'จาก IᴮIᴮ × ii ลูกทุกคนได้ Iᴮ จากพ่อและ i จากแม่ จึงเป็น Iᴮi (หมู่เลือด B) ทั้งหมด 100%' },
+        { p: 'IᴬIᴬ × Iᴬi', q: 'พ่อหมู่เลือด A พันธุ์แท้ (IᴬIᴬ) แต่งงานกับแม่หมู่เลือด A พันทาง (Iᴬi) โอกาสได้ลูกหมู่เลือด O เท่ากับเท่าใด', ans: 'ร้อยละ 0 (ไม่มีโอกาสเกิดหมู่ O)', w1: 'ร้อยละ 25', w2: 'ร้อยละ 50', w3: 'ร้อยละ 100', exp: 'พ่อส่งแอลลีล Iᴬ ให้ลูกเสมอ ลูกจึงมีจีโนไทป์ IᴬIᴬ หรือ Iᴬi แสดงหมู่เลือด A ทั้งหมด โอกาสเกิดหมู่ O จึงเป็น 0%' }
+      ];
+      aboCrosses.forEach((abo, idx) => {
+        generated.push({
+          id: `M${21 + idx}`,
+          difficulty: 'medium',
+          topic: 'พันธุศาสตร์หมู่เลือด ABO',
+          question: abo.q,
+          sequence: `คู่ผสม:  ${abo.p}`,
+          options: [abo.ans, abo.w1, abo.w2, abo.w3],
+          answerIndex: 0,
+          explanation: abo.exp
+        });
+      });
+
+      const translationLengths = [
+        { nt: 30, aa: 9 },
+        { nt: 45, aa: 14 },
+        { nt: 60, aa: 19 },
+        { nt: 75, aa: 24 },
+        { nt: 90, aa: 29 },
+        { nt: 120, aa: 39 },
+        { nt: 150, aa: 49 },
+        { nt: 180, aa: 59 },
+        { nt: 210, aa: 69 },
+        { nt: 300, aa: 99 }
+      ];
+      translationLengths.forEach((tl, idx) => {
+        const codons = tl.nt / 3;
+        generated.push({
+          id: `M${31 + idx}`,
+          difficulty: 'medium',
+          topic: 'การแปลรหัส (Translation)',
+          question: `สาย mRNA เส้นหนึ่งมีความยาว ${tl.nt} นิวคลีโอไทด์ (รวมรหัสเริ่มต้น 1 โคดอน และรหัสหยุด 1 โคดอน) จะสังเคราะห์สายพอลิเพปไทด์ที่มีกรดอะมิโนจำนวนกี่โมเลกุล`,
+          sequence: `ความยาว mRNA = ${tl.nt} นิวคลีโอไทด์ (รวม Start และ Stop codon)`,
+          options: [
+            `${tl.aa} โมเลกุล`,
+            `${codons} โมเลกุล`,
+            `${tl.aa - 1} โมเลกุล`,
+            `${tl.nt} โมเลกุล`
+          ],
+          answerIndex: 0,
+          explanation: `นิวคลีโอไทด์ ${tl.nt} ตัว คิดเป็น ${tl.nt} ÷ 3 = ${codons} โคดอน เมื่อหักรหัสหยุด (Stop codon) 1 โคดอนที่ไม่กำหนดกรดอะมิโน จะเหลือกรดอะมิโน ${codons} - 1 = ${tl.aa} โมเลกุล`
+        });
+      });
+
+      const mediumConcepts = [
+        { topic: 'ยีนบนโครโมโซม X', q: 'พ่อเป็นโรคฮีโมฟีเลีย (XʰY) แต่งงานกับแม่ปกติพันธุ์แท้ (XᴴXᴴ) ข้อใดกล่าวถูกต้องเกี่ยวกับลูกของครอบครัวนี้', opts: ['ลูกสาวทุกคนเป็นพาหะ แต่ไม่มีลูกคนใดแสดงอาการของโรค', 'ลูกชายทุกคนเป็นโรคฮีโมฟีเลีย', 'ลูกสาวทุกคนเป็นโรคฮีโมฟีเลีย', 'ลูกชายทุกคนเป็นพาหะของโรค'], ans: 0, exp: 'พ่อส่ง Xʰ ให้ลูกสาวทุกคน และแม่ส่ง Xᴴ ให้ลูกทุกคน ดังนั้นลูกสาวเป็น XᴴXʰ (พาหะ) ทั้งหมด ส่วนลูกชายเป็น XᴴY (ปกติ) ทั้งหมด' },
+        { topic: 'ความผิดปกติของโครโมโซม', q: 'กลุ่มอาการไคลน์เฟลเตอร์ (Klinefelter syndrome) มีรูปแบบโครโมโซมเพศตรงกับข้อใด', opts: ['44 + XXY', '44 + XO', '44 + XXX', '45 + XY'], ans: 0, exp: 'กลุ่มอาการไคลน์เฟลเตอร์เกิดในเพศชายที่มีโครโมโซม X เกินมา 1 แท่ง ทำให้มีโครโมโซมรวม 47 แท่ง (44 + XXY)' },
+        { topic: 'ความผิดปกติของโครโมโซม', q: 'กลุ่มอาการเทอร์เนอร์ (Turner syndrome) เกิดจากความผิดปกติของโครโมโซมในข้อใด', opts: ['เพศหญิงขาดโครโมโซม X ไป 1 แท่ง (44 + XO)', 'เพศชายเกินโครโมโซม Y มา 1 แท่ง (44 + XYY)', 'ออโตโซมคู่ที่ 18 เกินมา 1 แท่ง', 'ออโตโซมคู่ที่ 13 เกินมา 1 แท่ง'], ans: 0, exp: 'กลุ่มอาการเทอร์เนอร์พบในเพศหญิงที่มีโครโมโซม X เพียงแท่งเดียว (45, XO) ทำให้มีโครโมโซมรวม 45 แท่ง' },
+        { topic: 'การกลายพันธุ์ระดับยีน', q: 'การกลายพันธุ์แบบแทนที่คู่เบส (Base-pair substitution) ที่เปลี่ยนโคดอนเดิมให้กลายเป็นรหัสหยุด (Stop codon) เรียกว่าอะไร', opts: ['Nonsense mutation', 'Silent mutation', 'Missense mutation', 'Frameshift mutation'], ans: 0, exp: 'Nonsense mutation คือการเปลี่ยนลำดับเบสแล้วทำให้เกิดรหัสหยุด (UAA, UAG, UGA) ก่อนกำหนด ส่งผลให้สายโปรตีนสั้นลงและไม่ทำงาน' },
+        { topic: 'การกลายพันธุ์ระดับยีน', q: 'การเปลี่ยนลำดับเบส 1 ตำแหน่งใน DNA แต่ยังคงได้กรดอะมิโนชนิดเดิม (เนื่องจากรหัสพันธุกรรมมีความซ้ำซ้อน) เรียกว่าอะไร', opts: ['Silent mutation', 'Nonsense mutation', 'Missense mutation', 'Deletion'], ans: 0, exp: 'Silent mutation คือการกลายพันธุ์เงียบที่เปลี่ยนรหัสโคดอนแต่ยังแปลได้กรดอะมิโนชนิดเดิม จึงไม่ส่งผลกระทบต่อโครงสร้างโปรตีน' },
+        { topic: 'เอนไซม์ใน DNA Replication', q: 'เอนไซม์ใดทำหน้าที่เชื่อมท่อน Okazaki fragments บนสาย Lagging strand ให้ต่อกันเป็นสายยาวสมบูรณ์', opts: ['DNA ligase', 'Helicase', 'Topoisomerase', 'RNA polymerase'], ans: 0, exp: 'DNA ligase ทำหน้าที่สร้างพันธะฟอสโฟไดเอสเทอร์เชื่อมปลายของท่อน Okazaki fragments เข้าด้วยกัน' },
+        { topic: 'เอนไซม์ใน DNA Replication', q: 'เอนไซม์ใดทำหน้าที่สร้างสาย RNA เริ่มต้นสั้นๆ (RNA primer) เพื่อให้ DNA polymerase สามารถเริ่มต่อนิวคลีโอไทด์ได้', opts: ['Primase (RNA primase)', 'DNA ligase', 'Helicase', 'Nuclease'], ans: 0, exp: 'DNA polymerase ไม่สามารถเริ่มสร้างสายใหม่จากศูนย์ได้เอง จึงต้องอาศัยเอนไซม์ Primase สร้าง RNA primer ขึ้นมาก่อน' },
+        { topic: 'การถ่ายทอดลักษณะทางพันธุกรรม', q: 'ในการผสมพันธุ์เพื่อทดสอบ (Testcross) หากได้ลูกแสดงลักษณะเด่น 50% และลักษณะด้อย 50% แสดงว่าตัวที่นำมาทดสอบมีจีโนไทป์ใด', opts: ['เฮเทอโรไซกัส (พันธุ์ทาง เช่น Aa)', 'ฮอมอไซกัสโดมิแนนต์ (พันธุ์แท้เด่น เช่น AA)', 'ฮอมอไซกัสรีเซสซีฟ (พันธุ์แท้ด้อย เช่น aa)', 'ไม่สามารถสรุปได้'], ans: 0, exp: 'เมื่อนำ Aa ผสมกับตัวทดสอบ aa จะได้ลูก Aa (ลักษณะเด่น) 50% และ aa (ลักษณะด้อย) 50% แต่ถ้าเป็น AA จะได้ลักษณะเด่น 100%' },
+        { topic: 'โครงสร้างโครโมโซม', q: 'โปรตีนชนิดใดที่สาย DNA พันรอบเพื่อจัดเรียงตัวเป็นโครงสร้างนิวคลีโอโซม (Nucleosome) ในเซลล์ยูคาริโอต', opts: ['โปรตีนฮิสโทน (Histone)', 'โปรตีนคอลลาเจน (Collagen)', 'โปรตีนเคราติน (Keratin)', 'โปรตีนไมโอซิน (Myosin)'], ans: 0, exp: 'สาย DNA ที่มีประจุลบจะพันรอบกลุ่มโปรตีนฮิสโทน (Histone) ที่มีประจุบวกเกิดเป็นหน่วยโครงสร้างที่เรียกว่า นิวคลีโอโซม (Nucleosome)' },
+        { topic: 'เทคโนโลยีทางดีเอ็นเอ', q: 'เทคนิค PCR (Polymerase Chain Reaction) ใช้เพิ่มปริมาณชิ้นส่วน DNA ในหลอดทดลองโดยอาศัยเอนไซม์ทนความร้อนชนิดใด', opts: ['Taq DNA polymerase', 'EcoRI restriction enzyme', 'DNA ligase', 'Reverse transcriptase'], ans: 0, exp: 'เทคนิค PCR ใช้เอนไซม์ Taq DNA polymerase ที่สกัดจากแบคทีเรียทนร้อน Thermus aquaticus ทำให้ไม่เสียสภาพในขั้นตอนแยกสาย DNA ที่อุณหภูมิสูง ~95°C' }
+      ];
+      mediumConcepts.forEach((mc, idx) => {
+        generated.push({
+          id: `M${41 + idx}`,
+          difficulty: 'medium',
+          topic: mc.topic,
+          question: mc.q,
+          sequence: null,
+          options: mc.opts,
+          answerIndex: mc.ans,
+          explanation: mc.exp
+        });
+      });
+
+      // 3) สร้างข้อสอบระดับยากเพิ่มอีก 40 ข้อ (H11 - H50)
+      const chargaffCases = [
+        { bp: 1000, aPct: 20, target: 'C', ans: 300, w1: 200, w2: 400, w3: 600 },
+        { bp: 1500, aPct: 18, target: 'G', ans: 480, w1: 270, w2: 540, w3: 960 },
+        { bp: 2500, aPct: 30, target: 'C', ans: 500, w1: 750, w2: 1000, w3: 1250 },
+        { bp: 4000, aPct: 15, target: 'G', ans: 1400, w1: 600, w2: 1200, w3: 2800 },
+        { bp: 5000, aPct: 24, target: 'C', ans: 1300, w1: 1200, w2: 2400, w3: 2600 },
+        { bp: 3000, aPct: 28, target: 'G', ans: 660, w1: 840, w2: 1320, w3: 1680 },
+        { bp: 1200, aPct: 35, target: 'C', ans: 180, w1: 420, w2: 360, w3: 840 },
+        { bp: 800, aPct: 10, target: 'G', ans: 320, w1: 80, w2: 160, w3: 640 },
+        { bp: 1600, aPct: 26, target: 'C', ans: 384, w1: 416, w2: 768, w3: 832 },
+        { bp: 2400, aPct: 12, target: 'G', ans: 912, w1: 288, w2: 576, w3: 1824 }
+      ];
+      chargaffCases.forEach((cc, idx) => {
+        const gPct = 50 - cc.aPct;
+        generated.push({
+          id: `H${11 + idx}`,
+          difficulty: 'hard',
+          topic: 'กฎของชาร์กาฟฟ์ (Chargaff\'s Rule)',
+          question: `DNA สายคู่โมเลกุลหนึ่งมีจำนวนนิวคลีโอไทด์ทั้งหมด ${cc.bp.toLocaleString()} โมเลกุล พบเบส A ร้อยละ ${cc.aPct} จะมีเบส ${cc.target} อยู่จำนวนกี่โมเลกุล`,
+          sequence: `Total = ${cc.bp.toLocaleString()} นิวคลีโอไทด์  |  A = ${cc.aPct}%`,
+          options: [
+            `${cc.ans.toLocaleString()} โมเลกุล`,
+            `${cc.w1.toLocaleString()} โมเลกุล`,
+            `${cc.w2.toLocaleString()} โมเลกุล`,
+            `${cc.w3.toLocaleString()} โมเลกุล`
+          ],
+          answerIndex: 0,
+          explanation: `ตามกฎชาร์กาฟฟ์ A + G = 50% เมื่อ A = ${cc.aPct}% จะได้ ${cc.target} = 50% - ${cc.aPct}% = ${gPct}% คิดเป็นจำนวน (${gPct}/100) × ${cc.bp.toLocaleString()} = ${cc.ans.toLocaleString()} โมเลกุล`
+        });
+      });
+
+      const dihybridCases = [
+        { cross: 'AaBb × AaBb', target: 'A_bb', frac: '3/16 (ร้อยละ 18.75)', w1: '9/16 (ร้อยละ 56.25)', w2: '1/16 (ร้อยละ 6.25)', w3: '3/8 (ร้อยละ 37.5)', exp: 'แยกคิดทีละคู่: Aa × Aa ได้ A_ = 3/4 และ Bb × Bb ได้ bb = 1/4 นำมาคูณกัน: 3/4 × 1/4 = 3/16' },
+        { cross: 'AaBb × AaBb', target: 'aabb', frac: '1/16 (ร้อยละ 6.25)', w1: '1/8 (ร้อยละ 12.5)', w2: '1/4 (ร้อยละ 25)', w3: '3/16 (ร้อยละ 18.75)', exp: 'แยกคิดทีละคู่: Aa × Aa ได้ aa = 1/4 และ Bb × Bb ได้ bb = 1/4 นำมาคูณกัน: 1/4 × 1/4 = 1/16' },
+        { cross: 'AaBb × aabb', target: 'AaBb', frac: '1/4 (ร้อยละ 25)', w1: '1/2 (ร้อยละ 50)', w2: '1/8 (ร้อยละ 12.5)', w3: '1/16 (ร้อยละ 6.25)', exp: 'แยกคิดทีละคู่: Aa × aa ได้ Aa = 1/2 และ Bb × bb ได้ Bb = 1/2 นำมาคูณกัน: 1/2 × 1/2 = 1/4' },
+        { cross: 'AABb × AaBb', target: 'AABb', frac: '1/4 (ร้อยละ 25)', w1: '1/2 (ร้อยละ 50)', w2: '1/8 (ร้อยละ 12.5)', w3: '3/8 (ร้อยละ 37.5)', exp: 'แยกคิดทีละคู่: AA × Aa ได้ AA = 1/2 และ Bb × Bb ได้ Bb = 1/2 นำมาคูณกัน: 1/2 × 1/2 = 1/4' },
+        { cross: 'AaBB × aaBb', target: 'AaBb', frac: '1/4 (ร้อยละ 25)', w1: '1/2 (ร้อยละ 50)', w2: '1/8 (ร้อยละ 12.5)', w3: '3/4 (ร้อยละ 75)', exp: 'แยกคิดทีละคู่: Aa × aa ได้ Aa = 1/2 และ BB × Bb ได้ Bb = 1/2 นำมาคูณกัน: 1/2 × 1/2 = 1/4' },
+        { cross: 'AaBb × aaBB', target: 'aaB_', frac: '1/2 (ร้อยละ 50)', w1: '1/4 (ร้อยละ 25)', w2: '3/4 (ร้อยละ 75)', w3: '1/8 (ร้อยละ 12.5)', exp: 'แยกคิดทีละคู่: Aa × aa ได้ aa = 1/2 และ Bb × BB ได้ B_ = 1 (100%) นำมาคูณกัน: 1/2 × 1 = 1/2' },
+        { cross: 'AaBb × AaBb', target: 'AaBb', frac: '4/16 หรือ 1/4 (ร้อยละ 25)', w1: '9/16 (ร้อยละ 56.25)', w2: '2/16 หรือ 1/8 (ร้อยละ 12.5)', w3: '1/16 (ร้อยละ 6.25)', exp: 'แยกคิดทีละคู่: Aa × Aa ได้ Aa = 2/4 (1/2) และ Bb × Bb ได้ Bb = 2/4 (1/2) นำมาคูณกัน: 1/2 × 1/2 = 1/4 (4/16)' },
+        { cross: 'Aabb × aaBb', target: 'aabb', frac: '1/4 (ร้อยละ 25)', w1: '1/2 (ร้อยละ 50)', w2: '1/8 (ร้อยละ 12.5)', w3: '1/16 (ร้อยละ 6.25)', exp: 'แยกคิดทีละคู่: Aa × aa ได้ aa = 1/2 และ bb × Bb ได้ bb = 1/2 นำมาคูณกัน: 1/2 × 1/2 = 1/4' },
+        { cross: 'AaBbCc × AaBbCc', target: 'aabbcc', frac: '1/64', w1: '1/16', w2: '1/32', w3: '1/8', exp: 'แยกคิด 3 คู่ยีนอิสระ: (1/4 aa) × (1/4 bb) × (1/4 cc) = 1/64' },
+        { cross: 'AaBbCc × aabbcc', target: 'AaBbCc', frac: '1/8 (ร้อยละ 12.5)', w1: '1/4 (ร้อยละ 25)', w2: '1/16 (ร้อยละ 6.25)', w3: '1/64', exp: 'แยกคิด 3 คู่ยีนอิสระ: (1/2 Aa) × (1/2 Bb) × (1/2 Cc) = 1/8' }
+      ];
+      dihybridCases.forEach((dc, idx) => {
+        generated.push({
+          id: `H${21 + idx}`,
+          difficulty: 'hard',
+          topic: 'การผสมหลายลักษณะ (Multi-trait Cross)',
+          question: `เมื่อผสมสิ่งมีชีวิตที่มีจีโนไทป์ ${dc.cross} (ยีนอยู่คนละคู่โครโมโซม) โอกาสที่จะได้ลูกที่มีจีโนไทป์ ${dc.target} ตรงกับข้อใด`,
+          sequence: `คู่ผสม:  ${dc.cross}   --->   หาโอกาสเกิด  ${dc.target}`,
+          options: [dc.frac, dc.w1, dc.w2, dc.w3],
+          answerIndex: 0,
+          explanation: dc.exp
+        });
+      });
+
+      const polygenicCases = [
+        { min: 10, max: 30, genes: 2, target: 'AaBb', ans: '20 เซนติเมตร', w1: '15 เซนติเมตร', w2: '25 เซนติเมตร', w3: '30 เซนติเมตร', exp: 'แอลลีลเด่น 4 ตัวเพิ่มความสูงได้ 30 - 10 = 20 ซม. (ตัวละ 5 ซม.) จีโนไทป์ AaBb มีแอลลีลเด่น 2 ตัว จึงสูง 10 + (2 × 5) = 20 ซม.' },
+        { min: 10, max: 30, genes: 2, target: 'AABb', ans: '25 เซนติเมตร', w1: '20 เซนติเมตร', w2: '15 เซนติเมตร', w3: '30 เซนติเมตร', exp: 'แอลลีลเด่นเพิ่มความสูงตัวละ 5 ซม. จีโนไทป์ AABb มีแอลลีลเด่น 3 ตัว จึงสูง 10 + (3 × 5) = 25 ซม.' },
+        { min: 10, max: 30, genes: 2, target: 'Aabb', ans: '15 เซนติเมตร', w1: '20 เซนติเมตร', w2: '10 เซนติเมตร', w3: '25 เซนติเมตร', exp: 'แอลลีลเด่นเพิ่มความสูงตัวละ 5 ซม. จีโนไทป์ Aabb มีแอลลีลเด่น 1 ตัว จึงสูง 10 + (1 × 5) = 15 ซม.' },
+        { min: 40, max: 100, genes: 3, target: 'AaBbCc', ans: '70 เซนติเมตร', w1: '60 เซนติเมตร', w2: '80 เซนติเมตร', w3: '50 เซนติเมตร', exp: 'ยีน 3 คู่มีแอลลีลเด่นสูงสุด 6 ตัว เพิ่มได้ 100 - 40 = 60 ซม. (ตัวละ 10 ซม.) AaBbCc มีเด่น 3 ตัว จึงสูง 40 + 30 = 70 ซม.' },
+        { min: 40, max: 100, genes: 3, target: 'AABBcc', ans: '80 เซนติเมตร', w1: '70 เซนติเมตร', w2: '90 เซนติเมตร', w3: '60 เซนติเมตร', exp: 'แอลลีลเด่นเพิ่มตัวละ 10 ซม. จีโนไทป์ AABBcc มีเด่น 4 ตัว จึงสูง 40 + (4 × 10) = 80 ซม.' },
+        { min: 40, max: 100, genes: 3, target: 'aabbCc', ans: '50 เซนติเมตร', w1: '60 เซนติเมตร', w2: '40 เซนติเมตร', w3: '70 เซนติเมตร', exp: 'แอลลีลเด่นเพิ่มตัวละ 10 ซม. จีโนไทป์ aabbCc มีเด่น 1 ตัว จึงสูง 40 + (1 × 10) = 50 ซม.' },
+        { min: 12, max: 24, genes: 2, target: 'AaBB', ans: '21 เซนติเมตร', w1: '18 เซนติเมตร', w2: '15 เซนติเมตร', w3: '24 เซนติเมตร', exp: 'แอลลีลเด่น 4 ตัวเพิ่มได้ 24 - 12 = 12 ซม. (ตัวละ 3 ซม.) AaBB มีเด่น 3 ตัว จึงสูง 12 + (3 × 3) = 21 ซม.' },
+        { min: 12, max: 24, genes: 2, target: 'aaBb', ans: '15 เซนติเมตร', w1: '18 เซนติเมตร', w2: '12 เซนติเมตร', w3: '21 เซนติเมตร', exp: 'แอลลีลเด่นเพิ่มตัวละ 3 ซม. aaBb มีเด่น 1 ตัว จึงสูง 12 + (1 × 3) = 15 ซม.' },
+        { min: 50, max: 80, genes: 3, target: 'AaBbCc', ans: '65 เซนติเมตร', w1: '60 เซนติเมตร', w2: '70 เซนติเมตร', w3: '75 เซนติเมตร', exp: 'แอลลีลเด่น 6 ตัวเพิ่มได้ 80 - 50 = 30 ซม. (ตัวละ 5 ซม.) AaBbCc มีเด่น 3 ตัว จึงสูง 50 + (3 × 5) = 65 ซม.' },
+        { min: 50, max: 80, genes: 3, target: 'AABBCc', ans: '75 เซนติเมตร', w1: '70 เซนติเมตร', w2: '65 เซนติเมตร', w3: '80 เซนติเมตร', exp: 'แอลลีลเด่นเพิ่มตัวละ 5 ซม. AABBCc มีเด่น 5 ตัว จึงสูง 50 + (5 × 5) = 75 ซม.' }
+      ];
+      polygenicCases.forEach((pc, idx) => {
+        const minG = pc.genes === 2 ? 'aabb' : 'aabbcc';
+        const maxG = pc.genes === 2 ? 'AABB' : 'AABBCC';
+        generated.push({
+          id: `H${31 + idx}`,
+          difficulty: 'hard',
+          topic: 'พอลียีน (Polygenic Inheritance)',
+          question: `ความสูงของพืชชนิดหนึ่งควบคุมแบบพอลียีน ${pc.genes} คู่ยีน โดยต้น ${minG} สูง ${pc.min} ซม. และต้น ${maxG} สูง ${pc.max} ซม. ต้นที่มีจีโนไทป์ ${pc.target} จะมีความสูงเท่าใด`,
+          sequence: `${minG} = ${pc.min} ซม.  |  ${maxG} = ${pc.max} ซม.  |  ${pc.target} = ?`,
+          options: [pc.ans, pc.w1, pc.w2, pc.w3],
+          answerIndex: 0,
+          explanation: pc.exp
+        });
+      });
+
+      const hardConcepts = [
+        { topic: 'ยีนลิงก์ (Linked Genes)', q: 'ยีน A และ B อยู่บนโครโมโซมแท่งเดียวกันและอยู่ชิดกันมาก (Complete linkage) โดยสิ่งมีชีวิต AaBb มีแอลลีล A อยู่คู่กับ B และ a อยู่คู่กับ b จะสร้างเซลล์สืบพันธุ์ได้แบบใดบ้าง', opts: ['AB และ ab อย่างละ 50%', 'AB, Ab, aB, ab อย่างละ 25%', 'Ab และ aB อย่างละ 50%', 'Aa และ Bb อย่างละ 50%'], ans: 0, exp: 'เมื่อเกิด Complete linkage ยีนที่อยู่บนโครโมโซมแท่งเดียวกันจะไม่แยกอิสระและไม่เกิด Crossing over จึงได้เซลล์สืบพันธุ์แบบเดิม (Parental type) คือ AB และ ab อย่างละ 50%' },
+        { topic: 'การเกิด Crossing Over', q: 'สิ่งมีชีวิตจีโนไทป์ AaBb (ยีนลิงก์แบบ AB/ab) เกิด Crossing over ระหว่างยีน A และ B ร้อยละ 20 จะสร้างเซลล์สืบพันธุ์แบบใหม่ (Recombinant gametes: Ab และ aB) รวมกันร้อยละเท่าใด', opts: ['ร้อยละ 20 (Ab 10% และ aB 10%)', 'ร้อยละ 10 (Ab 5% และ aB 5%)', 'ร้อยละ 40 (Ab 20% และ aB 20%)', 'ร้อยละ 50 (Ab 25% และ aB 25%)'], ans: 0, exp: 'ค่าร้อยละการเกิด Crossing over เท่ากับค่าร้อยละของ Recombinant gametes ทั้งหมด ดังนั้น Ab + aB = 20% (แบบละ 10%) และ AB + ab = 80% (แบบละ 40%)' },
+        { topic: 'พันธุประวัติ (Pedigree)', q: 'ในแผนภาพพันธุประวัติ พบว่าพ่อเป็นโรค แต่แม่ปกติ และปรากฏว่าลูกสาวทุกคนเป็นโรคในขณะที่ลูกชายทุกคนปกติ รูปแบบการถ่ายทอดที่น่าจะเป็นไปได้มากที่สุดคือข้อใด', opts: ['ยีนเด่นบนโครโมโซม X (X-linked dominant)', 'ยีนด้อยบนโครโมโซม X (X-linked recessive)', 'ยีนด้อยบนออโตโซม (Autosomal recessive)', 'ยีนบนโครโมโซม Y (Y-linked)'], ans: 0, exp: 'ในโรคที่ถ่ายทอดแบบ X-linked dominant พ่อที่เป็นโรค (XᴬY) จะถ่ายทอดโครโมโซม Xᴬ ให้ลูกสาวทุกคน ทำให้ลูกสาวเป็นโรคทั้งหมด ส่วนลูกชายได้รับ Y จากพ่อจึงปกติทั้งหมด' },
+        { topic: 'อิพิสเตซิส (Epistasis)', q: 'ในการผสมสิ่งมีชีวิตคู่หนึ่งได้อัตราส่วนฟีโนไทป์ในรุ่น F2 เป็น 9 : 3 : 4 แทนที่จะเป็น 9 : 3 : 3 : 1 ปรากฏการณ์นี้เกิดจากปฏิกิริยาของยีนแบบใด', opts: ['Recessive epistasis (ยีนคู่หนึ่งข่มการแสดงออกของอีกคู่เมื่อเป็นฮอมอไซกัสรีเซสซีฟ)', 'Dominant epistasis (อัตราส่วน 12 : 3 : 1)', 'Duplicate recessive epistasis (อัตราส่วน 9 : 7)', 'Codominance'], ans: 0, exp: 'อัตราส่วน 9 : 3 : 4 เป็นเอกลักษณ์ของ Recessive epistasis (เช่น สีขนหนูหรือสุนัขลาบราดอร์) โดยจีโนไทป์ aaB_ และ aabb แสดงฟีโนไทป์เดียวกันรวมเป็น 3 + 1 = 4 ส่วน' },
+        { topic: 'การควบคุมการแสดงออกของยีน (Operon)', q: 'ในระบบ lac operon ของแบคทีเรีย E. coli เมื่อในสิ่งแวดล้อมมีน้ำตาลแล็กโทส (Lactose) อยู่และไม่มีกลูโคส โมเลกุลใดจะเข้าจับกับโปรตีน Repressor เพื่อเปิดสวิตช์ให้เกิดการถอดรหัส', opts: ['อัลโลแล็กโทส (Allolactose ซึ่งเป็นไอโซเมอร์ของแล็กโทส)', 'ทริปโตเฟน (Tryptophan)', 'เอนไซม์ RNA polymerase', 'กรดอะมิโนเมไทโอนีน'], ans: 0, exp: 'Allolactose ทำหน้าที่เป็น Inducer เข้าจับกับ Repressor ทำให้ Repressor เปลี่ยนรูปร่างและหลุดออกจาก Operator ส่งผลให้ RNA polymerase ถอดรหัสยีนย่อยแล็กโทสได้' },
+        { topic: 'ความน่าจะเป็นทางพันธุกรรม', q: 'สามีภรรยาคู่หนึ่งต่างเป็นพาหะโรคผิวเผือก (Aa × Aa) หากทั้งคู่มีบุตร 3 คน โอกาสที่จะได้บุตรคนแรกผิวเผือก คนที่สองปกติ และคนที่สามผิวเผือกตามลำดับ ตรงกับข้อใด', opts: ['3/64', '9/64', '1/64', '27/64'], ans: 0, exp: 'จาก Aa × Aa โอกาสผิวเผือก (aa) = 1/4 และปกติ (A_) = 3/4 เมื่อระบุลำดับแน่นอนจึงนำมาคูณตรงๆ: (1/4) × (3/4) × (1/4) = 3/64' },
+        { topic: 'มิวเทชันระดับโครโมโซม', q: 'กลุ่มอาการคริดูชาต์ (Cri-du-chat syndrome) ซึ่งทารกมีเสียงร้องแหลมคล้ายเสียงแมว เกิดจากความผิดปกติของโครโมโซมในลักษณะใด', opts: ['แขนข้างสั้นของโครโมโซมคู่ที่ 5 ขาดหายไปบางส่วน (Deletion)', 'โครโมโซมคู่ที่ 5 เกินมาทั้งแท่ง (Trisomy 5)', 'การสลับที่ระหว่างโครโมโซมคู่ที่ 9 และ 22 (Translocation)', 'โครโมโซมเพศ X ขาดหายไป'], ans: 0, exp: 'กลุ่มอาการคริดูชาต์เกิดจากโครงสร้างโครโมโซมคู่ที่ 5 แขนข้างสั้นขาดหายไปบางส่วน (5p deletion)' },
+        { topic: 'เทคโนโลยีพันธุวิศวกรรม', q: 'เอนไซม์ตัดจำเพาะ (Restriction endonuclease) ที่ตัดสาย DNA แล้วได้ปลายเหนียว (Sticky ends) มีประโยชน์อย่างไรในการสร้างดีเอ็นเอรีคอมบิแนนท์', opts: ['ช่วยให้ชิ้นส่วน DNA จากต่างแหล่งที่มาเข้าจับคู่เบสคู่สมกันได้ง่ายก่อนเชื่อมด้วย DNA ligase', 'ช่วยสลายพันธะฟอสโฟไดเอสเทอร์ของโปรตีนปนเปื้อน', 'ช่วยให้ DNA จำลองตัวเองได้โดยไม่ต้องใช้ไพรเมอร์', 'ช่วยเปลี่ยนสาย RNA ให้กลายเป็น cDNA'], ans: 0, exp: 'ปลายเหนียว (Sticky ends) มีสายเบสเดี่ยวยื่นออกมา ซึ่งสามารถจับคู่เบสคู่สมแบบชั่วคราวด้วยพันธะไฮโดรเจนกับอีกสายที่ตัดด้วยเอนไซม์ชนิดเดียวกันได้พอดี' },
+        { topic: 'การทดลองยืนยันกลไกจำลอง DNA', q: 'เมเซลสันและสตาห์ล (Meselson & Stahl) เลี้ยงแบคทีเรีย E. coli ในอาหารที่มีไนโตรเจนหนัก (¹⁵N) แล้วย้ายมาเลี้ยงในไนโตรเจนเบา (¹⁴N) ครบ 2 รุ่น จะพบแถบ DNA ในหลอดปั่นเหวี่ยงเป็นอย่างไร', opts: ['แถบความหนาแน่นปานกลาง (¹⁵N/¹⁴N) 50% และแถบความหนาแน่นเบา (¹⁴N/¹⁴N) 50%', 'แถบความหนาแน่นหนัก (¹⁵N/¹⁵N) 50% และแถบเบา (¹⁴N/¹⁴N) 50%', 'แถบความหนาแน่นปานกลาง (¹⁵N/¹⁴N) ทั้งหมด 100%', 'แถบความหนาแน่นเบา (¹⁴N/¹⁴N) ทั้งหมด 100%'], ans: 0, exp: 'ตามแบบกึ่งอนุรักษ์ รุ่นที่ 1 จะเป็นลูกผสม (¹⁵N/¹⁴N) 100% และเมื่อแบ่งตัวต่อใน ¹⁴N อีกรอบเป็นรุ่นที่ 2 จะได้ลูกผสม (¹⁵N/¹⁴N) 50% และสายเบา (¹⁴N/¹⁴N) 50%' },
+        { topic: 'ยีนบนโครโมโซมเพศ (X-linked)', q: 'พ่อตาปกติ (XᶜY) และแม่ตาปกติ แต่ตา (พ่อของแม่) เป็นตาบอดสี โอกาสที่ลูกชายคนแรกของครอบครัวนี้จะเป็นตาบอดสีตรงกับข้อใด', opts: ['ร้อยละ 50', 'ร้อยละ 0', 'ร้อยละ 25', 'ร้อยละ 100'], ans: 0, exp: 'เนื่องจากตาเป็นตาบอดสี (XᶜY) จึงถ่ายทอดโครโมโซม Xᶜ ให้แม่ ทำให้แม่เป็นพาหะ (XᶜXᶜ) เมื่อแต่งงานกับพ่อปกติ (XᶜY) ลูกชายมีโอกาสได้ Xᶜ จากแม่เท่ากับร้อยละ 50' }
+      ];
+      hardConcepts.forEach((hc, idx) => {
+        generated.push({
+          id: `H${41 + idx}`,
+          difficulty: 'hard',
+          topic: hc.topic,
+          question: hc.q,
+          sequence: null,
+          options: hc.opts,
+          answerIndex: hc.ans,
+          explanation: hc.exp
+        });
+      });
+
+      return [...BASE_QUESTION_BANK, ...generated];
+    }
+
+    const QUESTION_BANK = buildExtendedQuestionBank();
+
+    // =========================================================================
+    // 2. ค่าคงที่และตัวแปรสถานะของเกม + การจัดการรอบและตารางจัดอันดับ
+    // =========================================================================
+    const DIFFICULTY_META = {
+      easy: {
+        label: 'ง่าย',
+        fullLabel: 'ระดับง่าย (Easy)',
+        timePerQ: 30,
+        multiplier: 1.0,
+        badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40',
+        desc: 'ปูพื้นฐานคำศัพท์ คู่เบส DNA/RNA และหลักการเมนเดลเบื้องต้น (จับเวลาข้อละ 30 วินาที • ตัวคูณ 1.0x)'
+      },
+      medium: {
+        label: 'ปานกลาง',
+        fullLabel: 'ระดับปานกลาง (Medium)',
+        timePerQ: 25,
+        multiplier: 1.25,
+        badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',
+        desc: 'วิเคราะห์อัตราส่วนพันธุกรรม หมู่เลือด ABO และการถอดรหัสโปรตีน (จับเวลาข้อละ 25 วินาที • ตัวคูณ 1.25x)'
+      },
+      hard: {
+        label: 'ยาก',
+        fullLabel: 'ระดับยาก (Hard)',
+        timePerQ: 20,
+        multiplier: 1.5,
+        badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-400/40',
+        desc: 'โจทย์วิเคราะห์ขั้นสูง กฎชาร์กาฟฟ์ ไดไฮบริด โรคบนโครโมโซม X และเฟรมชิฟต์ (จับเวลาข้อละ 20 วินาที • ตัวคูณ 1.5x)'
+      },
+      mixed: {
+        label: 'ผสมทุกระดับ',
+        fullLabel: 'โหมดท้าทายผสมทุกระดับ',
+        timePerQ: 25,
+        multiplier: 1.2,
+        badgeClass: 'bg-violet-500/20 text-violet-300 border-violet-400/40',
+        desc: 'สุ่มข้อสอบรวมทั้งระดับง่าย ปานกลาง และยาก ไล่ระดับความเข้มข้นครบทุกบท (จับเวลาข้อละ 25 วินาที • ตัวคูณ 1.2x)'
+      }
+    };
+
+    const STORAGE_KEYS = {
+      PLAYER_NAME: 'dna_quest_player_name_v1',
+      LEADERBOARD: 'dna_quest_leaderboard_v1',
+      ROUND_NUM: 'dna_quest_round_num_v1',
+      SUBMITTED_BY_ROUND: 'dna_quest_submitted_by_round_v1',
+      ADMIN_PASS: 'dna_quest_admin_pass_v1',
+      DEVICE_ID: 'dna_quest_device_id_v1'
+    };
+
+    // ==================== การตั้งค่าเชื่อมต่อฐานข้อมูลออนไลน์ (FIREBASE REALTIME DB) ====================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyABMShfGuEoY8pFhgpNFGwLLnqBG6EO_7k",
+      authDomain: "planning-with-ai-f7ddc.firebaseapp.com",
+      databaseURL: "https://planning-with-ai-f7ddc-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "planning-with-ai-f7ddc",
+      storageBucket: "planning-with-ai-f7ddc.firebasestorage.app",
+      messagingSenderId: "136488823476",
+      appId: "1:136488823476:web:cd0d7524e8c00b4e1d45e1"
+    };
+
+    let firebaseDb = null;
+    let isOnlineSyncEnabled = false;
+    let remoteLeaderboardCache = null;
+
+    function getOrCreateDeviceId() {
+      let id = localStorage.getItem(STORAGE_KEYS.DEVICE_ID);
+      if (!id) {
+        id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem(STORAGE_KEYS.DEVICE_ID, id);
+      }
+      return id;
+    }
+    const CURRENT_DEVICE_ID = getOrCreateDeviceId();
+
+    function updateOnlineStatusUI(status, text) {
+      const dot = document.getElementById('onlineStatusDot');
+      const label = document.getElementById('onlineStatusText');
+      const badge = document.getElementById('onlineStatusBadge');
+      if (!dot || !label || !badge) return;
+
+      badge.classList.remove('hidden');
+      badge.classList.add('flex');
+      label.textContent = text;
+
+      if (status === 'online') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        badge.className = 'flex items-center gap-1.5 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-[11px] sm:text-xs font-medium text-emerald-300';
+      } else if (status === 'connecting') {
+        dot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-ping';
+        badge.className = 'flex items-center gap-1.5 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-[11px] sm:text-xs font-medium text-cyan-300';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        badge.className = 'flex items-center gap-1.5 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-[11px] sm:text-xs font-medium text-slate-300';
+      }
+    }
+
+    const DEFAULT_ADMIN_PASSWORD = 'pass2554abp';
+    const QUESTIONS_PER_ROUND = 10;
+
+    let selectedDifficulty = 'medium';
+    let currentRoundQuestions = [];
+    let currentQuestionIdx = 0;
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let correctCount = 0;
+    let timeLeft = 25;
+    let maxTimeForCurrentQ = 25;
+    let timerInterval = null;
+    let isAnswered = false;
+    let soundEnabled = true;
+    let roundHistory = [];
+    let audioCtx = null;
+
+    // สถานะผู้เล่นและตารางอันดับ
+    let playerProfile = { name: '', avatar: '🧬' };
+    let pendingActionAfterProfile = null;
+    let latestLeaderboardEntryId = null;
+    let currentLeaderboardFilter = 'all';
+    let isAdminAuthenticated = false;
+    let activeAdminTab = 'control';
+
+    // ตัวแปรบันทึกประวัติข้อสอบที่เคยสุ่มไปแล้วในแต่ละระดับ เพื่อไม่ให้ซ้ำกันเมื่อเล่นรอบใหม่
+    const seenQuestionIdsByDifficulty = {
+      easy: new Set(),
+      medium: new Set(),
+      hard: new Set(),
+      mixed: new Set()
+    };
+
+    // =========================================================================
+    // 3. ระบบจัดการรอบการแข่งขัน โปรไฟล์ผู้เล่น และตารางจัดอันดับ
+    // =========================================================================
+    function getCurrentRoundNumber() {
+      const saved = parseInt(localStorage.getItem(STORAGE_KEYS.ROUND_NUM) || '1', 10);
+      return Number.isFinite(saved) && saved >= 1 ? saved : 1;
+    }
+
+    function setCurrentRoundNumber(num) {
+      localStorage.setItem(STORAGE_KEYS.ROUND_NUM, String(num));
+      if (isOnlineSyncEnabled && firebaseDb) {
+        firebaseDb.ref('dnaQuest/roundNum').set(num).catch((err) => {
+          console.warn('ซิงก์เลขรอบขึ้นออนไลน์ไม่สำเร็จ:', err);
+        });
+      }
+    }
+
+    function getAdminPassword() {
+      return localStorage.getItem(STORAGE_KEYS.ADMIN_PASS) || DEFAULT_ADMIN_PASSWORD;
+    }
+
+    function loadPlayerProfile() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.PLAYER_NAME);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.name === 'string') {
+            playerProfile = {
+              name: parsed.name.trim(),
+              avatar: parsed.avatar || '🧬'
+            };
+          }
+        }
+      } catch (e) {
+        console.warn('ไม่สามารถอ่านโปรไฟล์ผู้เล่นได้:', e);
+      }
+    }
+
+    function persistPlayerProfile() {
+      localStorage.setItem(STORAGE_KEYS.PLAYER_NAME, JSON.stringify(playerProfile));
+    }
+
+    function getNormalizedPlayerKey(name) {
+      return (name || '').trim().toLowerCase();
+    }
+
+    function getSubmittedMap() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.SUBMITTED_BY_ROUND);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveSubmittedMap(map) {
+      localStorage.setItem(STORAGE_KEYS.SUBMITTED_BY_ROUND, JSON.stringify(map));
+    }
+
+    function getExistingSubmissionForCurrentRound(playerName) {
+      const roundNum = getCurrentRoundNumber();
+      const key = getNormalizedPlayerKey(playerName);
+      if (!key) return null;
+
+      // ตรวจสอบจากข้อมูลออนไลน์ / ตารางจัดอันดับของรอบปัจจุบันเป็นหลัก (กันซ้ำข้ามเครื่องหรือเปลี่ยนชื่อ)
+      const lbEntries = getLeaderboardEntries().filter((e) => Number(e.round || 1) === roundNum);
+      const foundInLb = lbEntries.find(
+        (e) =>
+          getNormalizedPlayerKey(e.name) === key ||
+          (e.deviceId && e.deviceId === CURRENT_DEVICE_ID)
+      );
+      if (foundInLb) return foundInLb;
+
+      // ตรวจสอบสำรองจากหน่วยความจำภายในเครื่อง
+      const map = getSubmittedMap();
+      const roundRecords = map[String(roundNum)] || {};
+      return roundRecords[key] || roundRecords[CURRENT_DEVICE_ID] || null;
+    }
+
+    function recordSubmissionForCurrentRound(entry) {
+      const roundNum = getCurrentRoundNumber();
+      const key = getNormalizedPlayerKey(entry.name);
+      const map = getSubmittedMap();
+      if (!map[String(roundNum)]) map[String(roundNum)] = {};
+      map[String(roundNum)][key] = entry;
+      map[String(roundNum)][CURRENT_DEVICE_ID] = entry;
+      saveSubmittedMap(map);
+    }
+
+    function getLeaderboardEntries() {
+      if (isOnlineSyncEnabled && Array.isArray(remoteLeaderboardCache)) {
+        return remoteLeaderboardCache;
+      }
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.LEADERBOARD);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLeaderboardEntries(list) {
+      localStorage.setItem(STORAGE_KEYS.LEADERBOARD, JSON.stringify(list));
+    }
+
+    // เริ่มต้นการเชื่อมต่อ Firebase Realtime Database (หากตั้งค่า FIREBASE_CONFIG แล้ว)
+    function initOnlineSync() {
+      const isConfigured =
+        FIREBASE_CONFIG &&
+        FIREBASE_CONFIG.apiKey &&
+        !FIREBASE_CONFIG.apiKey.includes('YOUR_API_KEY') &&
+        FIREBASE_CONFIG.databaseURL &&
+        !FIREBASE_CONFIG.databaseURL.includes('YOUR_PROJECT_ID') &&
+        typeof firebase !== 'undefined';
+
+      if (!isConfigured) {
+        updateOnlineStatusUI('offline', 'โหมดออฟไลน์');
+        return;
+      }
+
+      try {
+        updateOnlineStatusUI('connecting', 'กำลังซิงก์...');
+        if (!firebase.apps || firebase.apps.length === 0) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        firebaseDb = firebase.database();
+
+        // ตรวจสอบสถานะการเชื่อมต่อเรียลไทม์ของ Firebase
+        firebaseDb.ref('.info/connected').on('value', (snap) => {
+          if (snap.val() === true) {
+            isOnlineSyncEnabled = true;
+            updateOnlineStatusUI('online', 'ออนไลน์ (ซิงก์แล้ว)');
+          } else {
+            updateOnlineStatusUI('connecting', 'กำลังเชื่อมต่อ...');
+          }
+        });
+
+        // 1. ซิงก์เลขรอบการแข่งขันแบบเรียลไทม์
+        firebaseDb.ref('dnaQuest/roundNum').on('value', (snap) => {
+          const remoteRound = snap.val();
+          if (typeof remoteRound === 'number' && remoteRound >= 1) {
+            localStorage.setItem(STORAGE_KEYS.ROUND_NUM, String(remoteRound));
+            refreshPlayerUI();
+            if (!document.getElementById('adminModal').classList.contains('hidden')) {
+              renderAdminDashboard();
+            }
+          } else if (remoteRound === null) {
+            firebaseDb.ref('dnaQuest/roundNum').set(getCurrentRoundNumber());
+          }
+        });
+
+        // 2. ซิงก์รหัสผ่านแอดมินแบบเรียลไทม์ (ถ้าแอดมินเปลี่ยนรหัส เครื่องอื่นจะอัปเดตตาม)
+        firebaseDb.ref('dnaQuest/adminPass').on('value', (snap) => {
+          const remotePass = snap.val();
+          if (typeof remotePass === 'string' && remotePass.length >= 4) {
+            localStorage.setItem(STORAGE_KEYS.ADMIN_PASS, remotePass);
+          }
+        });
+
+        // 3. ซิงก์รายการคะแนนตารางจัดอันดับแบบเรียลไทม์
+        firebaseDb.ref('dnaQuest/leaderboard').on('value', (snap) => {
+          const val = snap.val();
+          const list = val ? Object.values(val) : [];
+          remoteLeaderboardCache = list;
+          saveLeaderboardEntries(list);
+          refreshPlayerUI();
+
+          if (!document.getElementById('leaderboardModal').classList.contains('hidden')) {
+            renderLeaderboardList();
+          }
+          if (!document.getElementById('adminModal').classList.contains('hidden')) {
+            renderAdminDashboard();
+          }
+        });
+      } catch (err) {
+        console.error('เกิดข้อผิดพลาดในการเชื่อมต่อ Firebase:', err);
+        isOnlineSyncEnabled = false;
+        updateOnlineStatusUI('offline', 'โหมดออฟไลน์');
+      }
+    }
+
+    function refreshPlayerUI() {
+      const roundNum = getCurrentRoundNumber();
+      document.getElementById('welcomeRoundBadge').textContent = roundNum;
+      document.getElementById('lbRoundBadge').textContent = roundNum;
+      document.getElementById('profileModalRoundNum').textContent = roundNum;
+      document.getElementById('bankCountBadge').textContent = QUESTION_BANK.length;
+
+      const headerChip = document.getElementById('headerPlayerChip');
+      const welcomeCard = document.getElementById('welcomePlayerCard');
+
+      if (playerProfile.name) {
+        headerChip.classList.remove('hidden');
+        headerChip.classList.add('flex');
+        document.getElementById('headerPlayerAvatar').textContent = playerProfile.avatar;
+        document.getElementById('headerPlayerName').textContent = playerProfile.name;
+
+        welcomeCard.classList.remove('hidden');
+        welcomeCard.classList.add('flex');
+        document.getElementById('welcomePlayerAvatar').textContent = playerProfile.avatar;
+        document.getElementById('welcomePlayerName').textContent = playerProfile.name;
+
+        const existing = getExistingSubmissionForCurrentRound(playerProfile.name);
+        const statusEl = document.getElementById('welcomeRoundStatusText');
+        if (existing) {
+          statusEl.textContent = `✓ แข่งรอบที่ #${roundNum} แล้ว (${existing.score.toLocaleString()} คะแนน)`;
+          statusEl.className = 'text-[11px] text-amber-300 font-medium';
+        } else {
+          statusEl.textContent = `พร้อมลงแข่งรอบที่ #${roundNum} (1 สิทธิ์)`;
+          statusEl.className = 'text-[11px] text-emerald-400';
+        }
+      } else {
+        headerChip.classList.add('hidden');
+        headerChip.classList.remove('flex');
+        welcomeCard.classList.add('hidden');
+        welcomeCard.classList.remove('flex');
+      }
+    }
+
+    function handleStartButtonClick() {
+      playSound('click');
+      if (!playerProfile.name) {
+        openProfileModal('startFlow');
+        return;
+      }
+
+      const existing = getExistingSubmissionForCurrentRound(playerProfile.name);
+      if (existing) {
+        showRoundLimitModal(existing);
+        return;
+      }
+
+      showScreen('difficulty');
+    }
+
+    function openProfileModal(afterAction = null) {
+      pendingActionAfterProfile = afterAction;
+      document.getElementById('playerNameInput').value = playerProfile.name || '';
+      document.getElementById('playerNameError').classList.add('hidden');
+      selectAvatar(playerProfile.avatar || '🧬', true);
+
+      const modal = document.getElementById('profileModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('playerNameInput').focus(), 80);
+    }
+
+    function closeProfileModal() {
+      const modal = document.getElementById('profileModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function selectAvatar(emoji, silent = false) {
+      if (!silent) playSound('click');
+      playerProfile.avatar = emoji;
+      document.querySelectorAll('.avatar-opt').forEach((btn) => {
+        if (btn.getAttribute('data-avatar') === emoji) {
+          btn.className = 'avatar-opt p-2.5 rounded-xl bg-cyan-500/20 border-2 border-cyan-400 text-xl text-center transition scale-105';
+        } else {
+          btn.className = 'avatar-opt p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-xl text-center transition hover:border-slate-500';
+        }
+      });
+    }
+
+    function savePlayerProfile() {
+      const input = document.getElementById('playerNameInput');
+      const err = document.getElementById('playerNameError');
+      const cleanName = input.value.trim();
+
+      if (!cleanName) {
+        err.classList.remove('hidden');
+        playSound('wrong');
+        return;
+      }
+
+      err.classList.add('hidden');
+      playerProfile.name = cleanName;
+      persistPlayerProfile();
+      refreshPlayerUI();
+      closeProfileModal();
+      playSound('correct');
+
+      if (pendingActionAfterProfile === 'startFlow') {
+        pendingActionAfterProfile = null;
+        const existing = getExistingSubmissionForCurrentRound(playerProfile.name);
+        if (existing) {
+          showRoundLimitModal(existing);
+        } else {
+          showScreen('difficulty');
+        }
+      }
+    }
+
+    function showRoundLimitModal(existingEntry) {
+      const roundNum = getCurrentRoundNumber();
+      const diffMeta = DIFFICULTY_META[existingEntry.difficulty] || DIFFICULTY_META.medium;
+      document.getElementById('limitRoundNumber').textContent = roundNum;
+      document.getElementById('limitPlayerName').textContent = `${existingEntry.avatar || '🧬'} ${existingEntry.name}`;
+      document.getElementById('limitPlayerDetail').textContent = `ระดับ: ${diffMeta.label} • ถูก ${existingEntry.correct}/${existingEntry.total} ข้อ (${existingEntry.accuracy}%)`;
+      document.getElementById('limitPlayerScore').textContent = existingEntry.score.toLocaleString();
+
+      const modal = document.getElementById('roundLimitModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      playSound('wrong');
+    }
+
+    function closeRoundLimitModal() {
+      const modal = document.getElementById('roundLimitModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitScoreToLeaderboard(entry) {
+      const roundNum = getCurrentRoundNumber();
+      const existing = getExistingSubmissionForCurrentRound(entry.name);
+      if (existing) {
+        return { saved: false, entry: existing };
+      }
+
+      const fullEntry = {
+        ...entry,
+        id: 'lb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        deviceId: CURRENT_DEVICE_ID,
+        round: roundNum,
+        timestamp: Date.now()
+      };
+
+      const list = getLeaderboardEntries();
+      list.push(fullEntry);
+      saveLeaderboardEntries(list);
+      recordSubmissionForCurrentRound(fullEntry);
+      latestLeaderboardEntryId = fullEntry.id;
+
+      // ส่งคะแนนขึ้นฐานข้อมูลออนไลน์ (Firebase) ทันทีเมื่อเชื่อมต่ออยู่
+      if (isOnlineSyncEnabled && firebaseDb) {
+        firebaseDb.ref(`dnaQuest/leaderboard/${fullEntry.id}`).set(fullEntry).catch((err) => {
+          console.warn('บันทึกคะแนนขึ้นออนไลน์ไม่สำเร็จ:', err);
+        });
+      }
+
+      refreshPlayerUI();
+
+      return { saved: true, entry: fullEntry };
+    }
+
+    function openLeaderboardModal() {
+      playSound('click');
+      document.getElementById('lbRoundBadge').textContent = getCurrentRoundNumber();
+      setLeaderboardFilter(currentLeaderboardFilter || 'all', true);
+      const modal = document.getElementById('leaderboardModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLeaderboardModal() {
+      const modal = document.getElementById('leaderboardModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setLeaderboardFilter(filterKey, silent = false) {
+      if (!silent) playSound('click');
+      currentLeaderboardFilter = filterKey;
+
+      document.querySelectorAll('.lb-filter-btn').forEach((btn) => {
+        if (btn.getAttribute('data-lb-filter') === filterKey) {
+          btn.className = 'lb-filter-btn px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold transition';
+        } else {
+          btn.className = 'lb-filter-btn px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium hover:bg-slate-700 transition';
+        }
+      });
+
+      renderLeaderboardList();
+    }
+
+    function renderLeaderboardList() {
+      const container = document.getElementById('leaderboardList');
+      const currentRound = getCurrentRoundNumber();
+      let entries = getLeaderboardEntries().filter((e) => (e.round || 1) === currentRound);
+
+      if (currentLeaderboardFilter !== 'all') {
+        entries = entries.filter((e) => e.difficulty === currentLeaderboardFilter);
+      }
+
+      // เรียงลำดับตามคะแนนสูงสุด > ความแม่นยำ > คอมโบสูงสุด > เวลาที่บันทึกก่อน
+      entries.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+        if (b.maxCombo !== a.maxCombo) return b.maxCombo - a.maxCombo;
+        return (a.timestamp || 0) - (b.timestamp || 0);
+      });
+
+      if (entries.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 rounded-2xl bg-slate-900/70 border border-slate-800 text-center">
+            <div class="text-4xl mb-2">📊</div>
+            <div class="font-bold text-slate-200 text-sm mb-1">ยังไม่มีข้อมูลคะแนนในหมวดนี้ (รอบที่ #${currentRound})</div>
+            <div class="text-xs text-slate-400">ลงสนามแข่งขันเพื่อสร้างสถิติอันดับ 1 ของรอบนี้ได้เลย!</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = entries.map((item, idx) => {
+        const rank = idx + 1;
+        const diffMeta = DIFFICULTY_META[item.difficulty] || DIFFICULTY_META.medium;
+        const isCurrentPlayer =
+          item.id === latestLeaderboardEntryId ||
+          (playerProfile.name && getNormalizedPlayerKey(item.name) === getNormalizedPlayerKey(playerProfile.name));
+
+        let medalHtml = `<span class="font-mono font-bold text-sm text-slate-400 w-7 text-center">#${rank}</span>`;
+        if (rank === 1) medalHtml = `<span class="text-xl w-7 text-center">🥇</span>`;
+        else if (rank === 2) medalHtml = `<span class="text-xl w-7 text-center">🥈</span>`;
+        else if (rank === 3) medalHtml = `<span class="text-xl w-7 text-center">🥉</span>`;
+
+        const rowClass = isCurrentPlayer
+          ? 'bg-amber-500/15 border-amber-400/60 shadow-md shadow-amber-500/10'
+          : 'bg-slate-900/80 border-slate-800';
+
+        return `
+          <div class="p-3.5 rounded-2xl border ${rowClass} flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${medalHtml}
+              <div class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-lg shrink-0">
+                ${escapeHtml(item.avatar || '🧬')}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold text-white text-xs sm:text-sm truncate">${escapeHtml(item.name)}</span>
+                  ${isCurrentPlayer ? '<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-bold shrink-0">คุณ</span>' : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-slate-400">
+                  <span class="px-2 py-0.5 rounded-full border ${diffMeta.badgeClass} text-[10px] font-semibold">${diffMeta.label}</span>
+                  <span>ถูก ${item.correct}/${item.total} (${item.accuracy}%)</span>
+                  <span>• คอมโบ ${item.maxCombo}x</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-mono font-extrabold text-base sm:text-lg ${rank === 1 ? 'text-amber-300' : 'text-cyan-300'}">
+                ${item.score.toLocaleString()}
+              </div>
+              <div class="text-[10px] text-slate-500">คะแนน</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. ระบบจัดการผู้ดูแลระบบ (ADMIN AUTH & ROUND CONTROL)
+    // =========================================================================
+    function openAdminModal() {
+      playSound('click');
+      document.getElementById('adminLoginError').classList.add('hidden');
+      document.getElementById('adminToastMsg').classList.add('hidden');
+
+      if (isAdminAuthenticated) {
+        document.getElementById('adminLoginView').classList.add('hidden');
+        document.getElementById('adminDashboardView').classList.remove('hidden');
+        renderAdminDashboard();
+      } else {
+        document.getElementById('adminPasswordInput').value = '';
+        document.getElementById('adminLoginView').classList.remove('hidden');
+        document.getElementById('adminDashboardView').classList.add('hidden');
+        setTimeout(() => document.getElementById('adminPasswordInput').focus(), 80);
+      }
+
+      const modal = document.getElementById('adminModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAdminModal() {
+      const modal = document.getElementById('adminModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleAdminLogin() {
+      const input = document.getElementById('adminPasswordInput').value.trim();
+      const errEl = document.getElementById('adminLoginError');
+
+      if (input === getAdminPassword()) {
+        isAdminAuthenticated = true;
+        errEl.classList.add('hidden');
+        document.getElementById('adminLoginView').classList.add('hidden');
+        document.getElementById('adminDashboardView').classList.remove('hidden');
+        renderAdminDashboard();
+        playSound('correct');
+      } else {
+        errEl.classList.remove('hidden');
+        playSound('wrong');
+      }
+    }
+
+    function handleAdminLogout() {
+      isAdminAuthenticated = false;
+      document.getElementById('adminDashboardView').classList.add('hidden');
+      document.getElementById('adminLoginView').classList.remove('hidden');
+      document.getElementById('adminPasswordInput').value = '';
+      playSound('click');
+    }
+
+    function renderAdminDashboard() {
+      const roundNum = getCurrentRoundNumber();
+      const entries = getLeaderboardEntries().filter((e) => (e.round || 1) === roundNum);
+      document.getElementById('adminCurrentRound').textContent = roundNum;
+      document.getElementById('adminRoundParticipants').textContent = entries.length;
+      document.getElementById('adminBankTotalTab').textContent = QUESTION_BANK.length;
+
+      if (activeAdminTab === 'bank') {
+        renderAdminQuestionBank();
+      }
+    }
+
+    function switchAdminTab(tabName) {
+      playSound('click');
+      activeAdminTab = tabName;
+
+      const controlBtn = document.getElementById('adminTabControlBtn');
+      const bankBtn = document.getElementById('adminTabBankBtn');
+      const controlContent = document.getElementById('adminControlTabContent');
+      const bankContent = document.getElementById('adminBankTabContent');
+
+      if (tabName === 'control') {
+        controlBtn.className = 'flex-1 py-2.5 px-4 rounded-xl bg-rose-500/25 border border-rose-400/40 text-rose-200 font-bold text-xs sm:text-sm transition';
+        bankBtn.className = 'flex-1 py-2.5 px-4 rounded-xl bg-transparent border border-transparent text-slate-400 hover:text-white font-bold text-xs sm:text-sm transition';
+        controlContent.classList.remove('hidden');
+        bankContent.classList.add('hidden');
+      } else {
+        bankBtn.className = 'flex-1 py-2.5 px-4 rounded-xl bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 font-bold text-xs sm:text-sm transition';
+        controlBtn.className = 'flex-1 py-2.5 px-4 rounded-xl bg-transparent border border-transparent text-slate-400 hover:text-white font-bold text-xs sm:text-sm transition';
+        bankContent.classList.remove('hidden');
+        controlContent.classList.add('hidden');
+        renderAdminQuestionBank();
+      }
+    }
+
+    function renderAdminQuestionBank() {
+      const easyCount = QUESTION_BANK.filter((q) => q.difficulty === 'easy').length;
+      const medCount = QUESTION_BANK.filter((q) => q.difficulty === 'medium').length;
+      const hardCount = QUESTION_BANK.filter((q) => q.difficulty === 'hard').length;
+
+      document.getElementById('bankStatAll').textContent = QUESTION_BANK.length;
+      document.getElementById('bankStatEasy').textContent = easyCount;
+      document.getElementById('bankStatMedium').textContent = medCount;
+      document.getElementById('bankStatHard').textContent = hardCount;
+
+      const keyword = (document.getElementById('adminBankSearchInput').value || '').trim().toLowerCase();
+      const levelFilter = document.getElementById('adminBankLevelFilter').value;
+
+      const filtered = QUESTION_BANK.filter((q) => {
+        if (levelFilter !== 'all' && q.difficulty !== levelFilter) return false;
+        if (!keyword) return true;
+        const haystack = `${q.id} ${q.topic} ${q.question} ${q.options.join(' ')} ${q.explanation}`.toLowerCase();
+        return haystack.includes(keyword);
+      });
+
+      const container = document.getElementById('adminQuestionBankList');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 text-center text-xs text-slate-400">
+            ไม่พบข้อสอบที่ตรงกับคำค้นหา "${escapeHtml(keyword)}"
+          </div>
+        `;
+        return;
+      }
+
+      const letters = ['ก', 'ข', 'ค', 'ง'];
+      container.innerHTML = filtered.map((q) => {
+        const diffMeta = DIFFICULTY_META[q.difficulty] || DIFFICULTY_META.medium;
+        const optionsHtml = q.options.map((opt, idx) => {
+          const isCorrect = idx === q.answerIndex;
+          return `
+            <div class="px-3 py-1.5 rounded-lg text-xs flex items-center gap-2 ${
+              isCorrect
+                ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold'
+                : 'bg-slate-950/60 border border-slate-800/80 text-slate-400'
+            }">
+              <span class="font-mono">${letters[idx]}.</span>
+              <span>${escapeHtml(opt)}</span>
+              ${isCorrect ? '<span class="ml-auto text-[10px] text-emerald-300">✓ เฉลย</span>' : ''}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-slate-800 font-mono text-[11px] font-bold text-cyan-300">${escapeHtml(q.id)}</span>
+                <span class="text-xs font-semibold text-violet-300">${escapeHtml(q.topic)}</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${diffMeta.badgeClass}">${diffMeta.label}</span>
+            </div>
+
+            <div class="text-xs sm:text-sm font-bold text-white leading-relaxed">
+              ${escapeHtml(q.question)}
+            </div>
+
+            ${q.sequence ? `<pre class="p-2.5 rounded-xl bg-slate-950/90 border border-cyan-500/20 font-mono text-xs text-cyan-200 overflow-x-auto whitespace-pre-wrap">${escapeHtml(q.sequence)}</pre>` : ''}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${optionsHtml}
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-[11px] text-slate-300 leading-relaxed">
+              <strong class="text-amber-300">💡 คำอธิบายเฉลย:</strong> ${escapeHtml(q.explanation)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showAdminToast(message) {
+      const toast = document.getElementById('adminToastMsg');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+    }
+
+    function adminStartNewRound() {
+      const nextRound = getCurrentRoundNumber() + 1;
+      setCurrentRoundNumber(nextRound);
+      saveLeaderboardEntries([]);
+      saveSubmittedMap({});
+      latestLeaderboardEntryId = null;
+
+      if (isOnlineSyncEnabled && firebaseDb) {
+        firebaseDb.ref('dnaQuest/leaderboard').remove().catch(() => {});
+      }
+
+      renderAdminDashboard();
+      refreshPlayerUI();
+      showAdminToast(`✅ เปิดรอบการแข่งขันใหม่เป็น "รอบที่ #${nextRound}" และรีเซ็ตตารางคะแนนเรียบร้อยแล้ว ผู้เล่นทุกคนสามารถลงแข่งใหม่ได้คนละ 1 ครั้ง`);
+      playSound('correct');
+    }
+
+    function adminClearLeaderboard() {
+      const currentRound = getCurrentRoundNumber();
+      saveLeaderboardEntries([]);
+      const map = getSubmittedMap();
+      delete map[String(currentRound)];
+      saveSubmittedMap(map);
+      latestLeaderboardEntryId = null;
+
+      if (isOnlineSyncEnabled && firebaseDb) {
+        firebaseDb.ref('dnaQuest/leaderboard').remove().catch(() => {});
+      }
+
+      renderAdminDashboard();
+      refreshPlayerUI();
+      showAdminToast(`🗑️ ล้างรายชื่อและคะแนนทั้งหมดในรอบที่ #${currentRound} และคืนสิทธิ์การเล่นเรียบร้อยแล้ว`);
+      playSound('click');
+    }
+
+    function adminChangePassword() {
+      const input = document.getElementById('newAdminPasswordInput');
+      const newPass = input.value.trim();
+      if (newPass.length < 4) {
+        showAdminToast('⚠️ กรุณากำหนดรหัสผ่านใหม่อย่างน้อย 4 ตัวอักษร');
+        playSound('wrong');
+        return;
+      }
+      localStorage.setItem(STORAGE_KEYS.ADMIN_PASS, newPass);
+      if (isOnlineSyncEnabled && firebaseDb) {
+        firebaseDb.ref('dnaQuest/adminPass').set(newPass).catch(() => {});
+      }
+      input.value = '';
+      showAdminToast(`🔑 เปลี่ยนรหัสผ่านผู้ดูแลระบบเป็น "${newPass}" เรียบร้อยแล้ว`);
+      playSound('correct');
+    }
+
+    // =========================================================================
+    // 5. ระบบสร้างเสียงสังเคราะห์ด้วย Web Audio API (ไม่พึ่งพาไฟล์ภายนอก)
+    // =========================================================================
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+          osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.28);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        } else if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'finish') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.1);
+          osc.frequency.setValueAtTime(783.99, now + 0.2);
+          osc.frequency.setValueAtTime(1046.50, now + 0.32);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+          osc.start(now);
+          osc.stop(now + 0.6);
+        }
+      } catch (e) {
+        console.warn('ไม่สามารถเล่นเสียงได้:', e);
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundOnIcon').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
+      if (soundEnabled) playSound('click');
+    }
+
+    // =========================================================================
+    // 6. การสลับหน้าจอหลัก 4 หน้าจอ (Welcome / Difficulty / Quiz / Result)
+    // =========================================================================
+    function showScreen(screenName) {
+      clearInterval(timerInterval);
+
+      const screens = {
+        welcome: document.getElementById('welcomeScreen'),
+        difficulty: document.getElementById('difficultyScreen'),
+        quiz: document.getElementById('quizScreen'),
+        result: document.getElementById('resultScreen')
+      };
+
+      Object.keys(screens).forEach((key) => {
+        if (key === screenName) {
+          screens[key].classList.remove('hidden');
+        } else {
+          screens[key].classList.add('hidden');
+        }
+      });
+
+      if (screenName === 'welcome') {
+        refreshPlayerUI();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function confirmReturnHome() {
+      playSound('click');
+      showScreen('welcome');
+    }
+
+    // =========================================================================
+    // 7. ฟังก์ชันสุ่มข้อสอบและสลับตำแหน่งตัวเลือก (ป้องกันการจำตำแหน่ง)
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // สุ่มโจทย์ไม่ให้ซ้ำรอบเดิมจนกว่าจะครบคลังข้อสอบในระดับนั้นๆ
+    function pickUnseenQuestions(pool, count, seenSet) {
+      let unseen = pool.filter((q) => !seenSet.has(q.id));
+      let chosen = [];
+
+      if (unseen.length >= count) {
+        chosen = shuffleArray(unseen).slice(0, count);
+      } else {
+        // นำข้อที่ยังไม่เคยเจอมาทั้งหมดก่อน แล้วรีเซ็ตประวัติเพื่อเติมส่วนที่เหลือให้ครบจำนวน
+        const firstPart = shuffleArray(unseen);
+        const usedIds = new Set(firstPart.map((q) => q.id));
+        seenSet.clear();
+        const remainingPool = pool.filter((q) => !usedIds.has(q.id));
+        const secondPart = shuffleArray(remainingPool).slice(0, count - firstPart.length);
+        chosen = [...firstPart, ...secondPart];
+      }
+
+      chosen.forEach((q) => seenSet.add(q.id));
+      return chosen;
+    }
+
+    function prepareQuestionsForDifficulty(diffKey) {
+      let selected = [];
+
+      if (diffKey === 'mixed') {
+        // โหมดผสม: ง่าย 3 ข้อ + ปานกลาง 4 ข้อ + ยาก 3 ข้อ (สุ่มไม่ซ้ำรอบเดิม)
+        const easyPool = QUESTION_BANK.filter((q) => q.difficulty === 'easy');
+        const medPool = QUESTION_BANK.filter((q) => q.difficulty === 'medium');
+        const hardPool = QUESTION_BANK.filter((q) => q.difficulty === 'hard');
+
+        const mixedSeen = seenQuestionIdsByDifficulty.mixed;
+        selected = [
+          ...pickUnseenQuestions(easyPool, 3, mixedSeen),
+          ...pickUnseenQuestions(medPool, 4, mixedSeen),
+          ...pickUnseenQuestions(hardPool, 3, mixedSeen)
+        ];
+      } else {
+        const pool = QUESTION_BANK.filter((q) => q.difficulty === diffKey);
+        selected = pickUnseenQuestions(pool, QUESTIONS_PER_ROUND, seenQuestionIdsByDifficulty[diffKey]);
+      }
+
+      // สลับลำดับตัวเลือกภายในแต่ละข้อใหม่ทุกครั้ง
+      return selected.map((q) => {
+        const indexedOptions = q.options.map((text, idx) => ({
+          text,
+          isCorrect: idx === q.answerIndex
+        }));
+        const shuffledOptions = shuffleArray(indexedOptions);
+        const newAnswerIndex = shuffledOptions.findIndex((opt) => opt.isCorrect);
+
+        return {
+          ...q,
+          options: shuffledOptions.map((opt) => opt.text),
+          answerIndex: newAnswerIndex
+        };
+      });
+    }
+
+    // =========================================================================
+    // 8. เริ่มเกมและควบคุมการแสดงผลคำถามในแต่ละข้อ
+    // =========================================================================
+    function startGameWithDifficulty(diffKey) {
+      // ตรวจสอบชื่อผู้เล่นและสิทธิ์การเล่น 1 ครั้งต่อรอบก่อนเริ่ม
+      if (!playerProfile.name) {
+        openProfileModal('startFlow');
+        return;
+      }
+
+      const existing = getExistingSubmissionForCurrentRound(playerProfile.name);
+      if (existing) {
+        showRoundLimitModal(existing);
+        return;
+      }
+
+      playSound('click');
+      selectedDifficulty = diffKey;
+      currentRoundQuestions = prepareQuestionsForDifficulty(diffKey);
+
+      currentQuestionIdx = 0;
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      correctCount = 0;
+      roundHistory = [];
+
+      // อัปเดตป้ายระดับความยากบนหน้าเล่น
+      const meta = DIFFICULTY_META[diffKey];
+      const badge = document.getElementById('activeDifficultyBadge');
+      badge.textContent = meta.label;
+      badge.className = `ml-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${meta.badgeClass}`;
+
+      updateScoreAndComboUI();
+      showScreen('quiz');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      isAnswered = false;
+      const q = currentRoundQuestions[currentQuestionIdx];
+      const totalQ = currentRoundQuestions.length;
+      const meta = DIFFICULTY_META[selectedDifficulty];
+
+      // อัปเดตตัวนับข้อและหมวดหมู่
+      document.getElementById('questionCounter').textContent = `${currentQuestionIdx + 1} / ${totalQ}`;
+      document.getElementById('topicBadge').textContent = `หมวด: ${q.topic}`;
+      document.getElementById('questionLevelTag').textContent = `ระดับข้อ: ${DIFFICULTY_META[q.difficulty].label}`;
+      document.getElementById('questionText').textContent = q.question;
+
+      // แสดงหรือซ่อนกล่องลำดับเบส/ข้อมูลภาพประกอบ
+      const seqBox = document.getElementById('sequenceBox');
+      if (q.sequence) {
+        seqBox.classList.remove('hidden');
+        seqBox.innerHTML = `<pre class="whitespace-pre-wrap font-mono text-xs sm:text-sm leading-relaxed">${escapeHtml(q.sequence)}</pre>`;
+      } else {
+        seqBox.classList.add('hidden');
+        seqBox.innerHTML = '';
+      }
+
+      // ซ่อนกล่องเฉลยก่อนตอบ
+      const feedbackBox = document.getElementById('feedbackBox');
+      feedbackBox.classList.add('hidden');
+
+      // สร้างปุ่มตัวเลือก A B C D
+      const optionsContainer = document.getElementById('optionsContainer');
+      optionsContainer.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D'];
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option-btn w-full text-left p-4 rounded-2xl bg-slate-900/85 border border-slate-700/90 flex items-center gap-3.5 text-sm sm:text-base text-slate-100';
+        btn.onclick = () => selectAnswer(idx);
+
+        btn.innerHTML = `
+          <span class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-600 flex items-center justify-center font-mono font-bold text-xs sm:text-sm text-cyan-300 shrink-0">
+            ${letters[idx]}
+          </span>
+          <span class="flex-1 leading-snug">${escapeHtml(optText)}</span>
+        `;
+        optionsContainer.appendChild(btn);
+      });
+
+      // เริ่มจับเวลาข้อนี้
+      maxTimeForCurrentQ = meta.timePerQ;
+      startQuestionTimer(maxTimeForCurrentQ);
+    }
+
+    function startQuestionTimer(seconds) {
+      clearInterval(timerInterval);
+      timeLeft = seconds;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        timeLeft = Math.max(0, +(timeLeft - 0.1).toFixed(1));
+        updateTimerUI();
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          handleTimeOut();
+        }
+      }, 100);
+    }
+
+    function updateTimerUI() {
+      const timerText = document.getElementById('timerText');
+      const timerBar = document.getElementById('timerBar');
+      const pct = (timeLeft / maxTimeForCurrentQ) * 100;
+
+      timerText.textContent = `${timeLeft.toFixed(1)}s`;
+      timerBar.style.width = `${pct}%`;
+
+      if (pct <= 25) {
+        timerBar.className = 'h-full bg-gradient-to-r from-rose-500 to-amber-500 transition-all duration-100';
+        timerText.className = 'text-xs font-mono font-bold text-rose-400 shrink-0 w-14 animate-pulse';
+      } else if (pct <= 50) {
+        timerBar.className = 'h-full bg-gradient-to-r from-amber-400 to-cyan-400 transition-all duration-100';
+        timerText.className = 'text-xs font-mono font-bold text-amber-300 shrink-0 w-14';
+      } else {
+        timerBar.className = 'h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-blue-500 transition-all duration-100';
+        timerText.className = 'text-xs font-mono font-bold text-cyan-300 shrink-0 w-14';
+      }
+    }
+
+    function handleTimeOut() {
+      if (isAnswered) return;
+      isAnswered = true;
+      combo = 0;
+      updateScoreAndComboUI();
+      playSound('wrong');
+
+      const q = currentRoundQuestions[currentQuestionIdx];
+      highlightOptions(null, q.answerIndex);
+
+      roundHistory.push({
+        question: q.question,
+        isCorrect: false,
+        userChoice: 'หมดเวลา',
+        correctChoice: q.options[q.answerIndex]
+      });
+
+      showFeedback(
+        false,
+        '⏰ หมดเวลาสำหรับข้อนี้!',
+        `คำตอบที่ถูกต้องคือ "${q.options[q.answerIndex]}" — ${q.explanation}`
+      );
+    }
+
+    function selectAnswer(chosenIndex) {
+      if (isAnswered) return;
+      isAnswered = true;
+      clearInterval(timerInterval);
+
+      const q = currentRoundQuestions[currentQuestionIdx];
+      const isCorrect = chosenIndex === q.answerIndex;
+      const meta = DIFFICULTY_META[selectedDifficulty];
+
+      highlightOptions(chosenIndex, q.answerIndex);
+
+      if (isCorrect) {
+        correctCount++;
+        combo++;
+        if (combo > maxCombo) maxCombo = combo;
+
+        // คำนวณคะแนน: พื้นฐาน 100 + โบนัสเวลา + โบนัสคอมโบ × ตัวคูณความยาก
+        const timeBonus = Math.round((timeLeft / maxTimeForCurrentQ) * 50);
+        const comboBonus = (combo - 1) * 20;
+        const earned = Math.round((100 + timeBonus + comboBonus) * meta.multiplier);
+        score += earned;
+
+        playSound('correct');
+        showFeedback(
+          true,
+          `✅ ถูกต้อง! รับ +${earned} คะแนน (คอมโบ ${combo}x)`,
+          q.explanation
+        );
+      } else {
+        combo = 0;
+        playSound('wrong');
+        const card = document.getElementById('questionCard');
+        card.classList.remove('animate-shake');
+        void card.offsetWidth;
+        card.classList.add('animate-shake');
+
+        showFeedback(
+          false,
+          '❌ ยังไม่ถูกต้อง ลองทบทวนหลักการดูอีกครั้ง',
+          q.explanation
+        );
+      }
+
+      roundHistory.push({
+        question: q.question,
+        isCorrect,
+        userChoice: q.options[chosenIndex],
+        correctChoice: q.options[q.answerIndex]
+      });
+
+      updateScoreAndComboUI();
+    }
+
+    function highlightOptions(chosenIndex, correctIndex) {
+      const buttons = document.getElementById('optionsContainer').querySelectorAll('button');
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('hover:-translate-y-0.5');
+
+        if (idx === correctIndex) {
+          btn.className = 'w-full text-left p-4 rounded-2xl bg-emerald-500/20 border-2 border-emerald-400 flex items-center gap-3.5 text-sm sm:text-base text-emerald-100 shadow-lg shadow-emerald-500/15';
+        } else if (idx === chosenIndex && chosenIndex !== correctIndex) {
+          btn.className = 'w-full text-left p-4 rounded-2xl bg-rose-500/20 border-2 border-rose-400 flex items-center gap-3.5 text-sm sm:text-base text-rose-100';
+        } else {
+          btn.className = 'w-full text-left p-4 rounded-2xl bg-slate-900/40 border border-slate-800/70 flex items-center gap-3.5 text-sm sm:text-base text-slate-500 opacity-65';
+        }
+      });
+    }
+
+    function showFeedback(isCorrect, title, explanation) {
+      const box = document.getElementById('feedbackBox');
+      const icon = document.getElementById('feedbackIcon');
+      const titleEl = document.getElementById('feedbackTitle');
+      const expEl = document.getElementById('feedbackExplanation');
+      const nextBtnText = document.getElementById('nextBtnText');
+
+      box.classList.remove('hidden');
+      if (isCorrect) {
+        box.className = 'mt-6 p-4 sm:p-5 rounded-2xl bg-emerald-950/50 border border-emerald-400/40 animate-pop';
+        icon.className = 'w-8 h-8 rounded-xl bg-emerald-500/25 text-emerald-300 flex items-center justify-center shrink-0 font-bold text-lg';
+        icon.textContent = '✓';
+        titleEl.className = 'font-bold text-base sm:text-lg mb-1 text-emerald-300';
+      } else {
+        box.className = 'mt-6 p-4 sm:p-5 rounded-2xl bg-rose-950/50 border border-rose-400/40 animate-pop';
+        icon.className = 'w-8 h-8 rounded-xl bg-rose-500/25 text-rose-300 flex items-center justify-center shrink-0 font-bold text-lg';
+        icon.textContent = '!';
+        titleEl.className = 'font-bold text-base sm:text-lg mb-1 text-rose-300';
+      }
+
+      titleEl.textContent = title;
+      expEl.textContent = explanation;
+
+      const isLast = currentQuestionIdx >= currentRoundQuestions.length - 1;
+      nextBtnText.textContent = isLast ? 'ดูสรุปผลคะแนน' : 'ข้อถัดไป';
+    }
+
+    function nextQuestion() {
+      playSound('click');
+      if (currentQuestionIdx < currentRoundQuestions.length - 1) {
+        currentQuestionIdx++;
+        renderQuestion();
+      } else {
+        finishGame();
+      }
+    }
+
+    function updateScoreAndComboUI() {
+      document.getElementById('scoreDisplay').textContent = score.toLocaleString();
+      document.getElementById('comboCount').textContent = `${combo}x`;
+
+      const comboBadge = document.getElementById('comboBadge');
+      if (combo >= 3) {
+        comboBadge.className = 'px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-xs font-bold text-amber-300 flex items-center gap-1.5 scale-105 transition-all';
+      } else if (combo >= 1) {
+        comboBadge.className = 'px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-xs font-semibold text-cyan-300 flex items-center gap-1.5 transition-all';
+      } else {
+        comboBadge.className = 'px-3 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-xs font-semibold text-slate-400 flex items-center gap-1.5 transition-all';
+      }
+    }
+
+    // =========================================================================
+    // 9. สรุปผลคะแนนเมื่อเล่นจบครบ 10 ข้อ + บันทึกลงตารางจัดอันดับ
+    // =========================================================================
+    function finishGame() {
+      clearInterval(timerInterval);
+      playSound('finish');
+
+      const totalQ = currentRoundQuestions.length;
+      const accuracy = Math.round((correctCount / totalQ) * 100);
+      const diffMeta = DIFFICULTY_META[selectedDifficulty];
+
+      document.getElementById('finalScore').textContent = score.toLocaleString();
+      document.getElementById('finalCorrect').textContent = `${correctCount}/${totalQ}`;
+      document.getElementById('finalAccuracy').textContent = `${accuracy}%`;
+      document.getElementById('finalMaxCombo').textContent = `${maxCombo}x`;
+
+      // ประเมินระดับยศนักพันธุศาสตร์
+      let emoji = '🔬';
+      let rank = 'นักวิจัยฝึกหัด';
+      let subtitle = 'เริ่มต้นได้ดีมาก! ลองเปิดดูสรุปแนวคิดด้านบนแล้วท้าทายใหม่อีกครั้ง';
+
+      if (accuracy >= 90) {
+        emoji = '🏆';
+        rank = 'ศาสตราจารย์ด้านพันธุศาสตร์ระดับโลก';
+        subtitle = `สุดยอดมาก! คุณพิชิต${diffMeta.fullLabel}ได้อย่างแม่นยำระดับปรมาจารย์`;
+      } else if (accuracy >= 70) {
+        emoji = '🧬';
+        rank = 'หัวหน้าห้องปฏิบัติการชีวโมเลกุล';
+        subtitle = `ยอดเยี่ยม! คุณเข้าใจหลักการถ่ายทอดลักษณะทางพันธุกรรมใน${diffMeta.fullLabel}ได้เป็นอย่างดี`;
+      } else if (accuracy >= 50) {
+        emoji = '🧪';
+        rank = 'นักวิเคราะห์พันธุกรรม';
+        subtitle = 'ทำได้ดี! ทบทวนจุดที่พลาดด้านล่างอีกนิด คะแนนจะพุ่งสูงขึ้นแน่นอน';
+      }
+
+      document.getElementById('rankEmoji').textContent = emoji;
+      document.getElementById('rankBadge').textContent = `ระดับ: ${rank}`;
+      document.getElementById('resultSubtitle').textContent = subtitle;
+
+      // บันทึกคะแนนลงตารางจัดอันดับของรอบปัจจุบัน (จำกัด 1 ครั้งต่อรอบ)
+      const saveResult = submitScoreToLeaderboard({
+        name: playerProfile.name || 'นักวิจัยนิรนาม',
+        avatar: playerProfile.avatar || '🧬',
+        difficulty: selectedDifficulty,
+        score,
+        correct: correctCount,
+        total: totalQ,
+        accuracy,
+        maxCombo
+      });
+
+      const noticeBox = document.getElementById('leaderboardSaveNotice');
+      const noticeText = document.getElementById('leaderboardSaveNoticeText');
+      const roundNum = getCurrentRoundNumber();
+      if (saveResult.saved) {
+        noticeBox.className = 'max-w-xl mx-auto mb-6 p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 text-xs sm:text-sm text-emerald-200 flex items-center justify-center gap-2';
+        noticeText.textContent = `🏅 บันทึกคะแนนของ "${playerProfile.name}" (${score.toLocaleString()} คะแนน) ลงในตารางจัดอันดับรอบที่ #${roundNum} เรียบร้อยแล้ว!`;
+      } else {
+        noticeBox.className = 'max-w-xl mx-auto mb-6 p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-xs sm:text-sm text-amber-200 flex items-center justify-center gap-2';
+        noticeText.textContent = `ℹ️ คุณได้บันทึกคะแนนในรอบที่ #${roundNum} ไปแล้ว ระบบยังคงสถิติเดิมของคุณไว้ในตารางจัดอันดับ`;
+      }
+
+      // แสดงสรุปรายข้อ
+      const reviewList = document.getElementById('reviewList');
+      reviewList.innerHTML = '';
+      roundHistory.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = `p-3.5 rounded-2xl border text-xs sm:text-sm ${
+          item.isCorrect
+            ? 'bg-emerald-950/30 border-emerald-500/30'
+            : 'bg-rose-950/30 border-rose-500/30'
+        }`;
+        row.innerHTML = `
+          <div class="flex items-start justify-between gap-2 mb-1">
+            <span class="font-bold text-white">ข้อ ${idx + 1}: ${escapeHtml(item.question)}</span>
+            <span class="shrink-0 font-bold ${item.isCorrect ? 'text-emerald-400' : 'text-rose-400'}">
+              ${item.isCorrect ? '✓ ถูก' : '✗ ผิด'}
+            </span>
+          </div>
+          <div class="text-slate-300 text-xs">
+            คำตอบที่ถูก: <span class="text-emerald-300 font-medium">${escapeHtml(item.correctChoice)}</span>
+            ${!item.isCorrect ? ` • คุณตอบ: <span class="text-rose-300">${escapeHtml(item.userChoice)}</span>` : ''}
+          </div>
+        `;
+        reviewList.appendChild(row);
+      });
+
+      showScreen('result');
+    }
+
+    // =========================================================================
+    // 10. ควบคุมโมดัลคู่มือสรุปสูตรและ CER
+    // =========================================================================
+    function toggleCheatSheet(show) {
+      playSound('click');
+      const modal = document.getElementById('cheatSheetModal');
+      if (show) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    // ปิดโมดัลต่างๆ เมื่อคลิกพื้นที่พื้นหลังด้านนอกกล่อง
+    document.getElementById('cheatSheetModal').addEventListener('click', function (e) {
+      if (e.target === this) toggleCheatSheet(false);
+    });
+    document.getElementById('profileModal').addEventListener('click', function (e) {
+      if (e.target === this) closeProfileModal();
+    });
+    document.getElementById('leaderboardModal').addEventListener('click', function (e) {
+      if (e.target === this) closeLeaderboardModal();
+    });
+    document.getElementById('adminModal').addEventListener('click', function (e) {
+      if (e.target === this) closeAdminModal();
+    });
+    document.getElementById('roundLimitModal').addEventListener('click', function (e) {
+      if (e.target === this) closeRoundLimitModal();
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // =========================================================================
+    // 11. แอนิเมชันเกลียวคู่ DNA บนหน้าจอต้อนรับ (Responsive Canvas)
+    // =========================================================================
+    function initDnaHeroAnimation() {
+      const canvas = document.getElementById('dnaHeroCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let phase = 0;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      function draw() {
+        const width = canvas.width / (window.devicePixelRatio || 1);
+        const height = canvas.height / (window.devicePixelRatio || 1);
+
+        ctx.clearRect(0, 0, width, height);
+        const centerY = height / 2;
+        const amplitude = height * 0.3;
+        const step = 22;
+
+        for (let x = 24; x < width - 24; x += step) {
+          const angle = x * 0.032 + phase;
+          const y1 = centerY + Math.sin(angle) * amplitude;
+          const y2 = centerY - Math.sin(angle) * amplitude;
+          const depth = Math.cos(angle);
+
+          // เส้นคู่เบสเชื่อมตรงกลาง
+          ctx.beginPath();
+          ctx.moveTo(x, y1);
+          ctx.lineTo(x, y2);
+          ctx.strokeStyle = depth > 0 ? 'rgba(0, 240, 255, 0.35)' : 'rgba(16, 185, 129, 0.25)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          // จุดฟอสเฟตสายที่ 1
+          ctx.beginPath();
+          ctx.arc(x, y1, depth > 0 ? 4.2 : 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = '#00f0ff';
+          ctx.fill();
+
+          // จุดฟอสเฟตสายที่ 2
+          ctx.beginPath();
+          ctx.arc(x, y2, depth < 0 ? 4.2 : 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = '#10b981';
+          ctx.fill();
+        }
+
+        phase += 0.035;
+        requestAnimationFrame(draw);
+      }
+
+      draw();
+    }
+
+    window.addEventListener('load', () => {
+      loadPlayerProfile();
+      refreshPlayerUI();
+      initOnlineSync();
+      initDnaHeroAnimation();
+    });
+  </script>
+</body>
+</html>
